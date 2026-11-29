@@ -430,9 +430,9 @@
                         </div>
                     </div>
 
-                    <a href="javascript:void(0)" onclick="alert('Arsip seluruh mutasi bahan gudang')" class="text-xs font-bold text-amber-600 hover:text-amber-700 flex items-center gap-1 transition">
-                        <span>Lihat Semua Arsip Mutasi</span>
-                        <span>→</span>
+                    <a href="{{ route('admin.stok.mutasi') }}" class="text-xs font-bold text-amber-600 hover:text-amber-700 flex items-center gap-1 transition">
+                    <span>Lihat Semua Arsip Mutasi</span>
+                    <span>→</span>
                     </a>
                 </div>
 

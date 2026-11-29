@@ -4130,4 +4130,180 @@ class DashboardController extends Controller
             }
         }
     }
+public function stokMutasiIndex(Request $request)
+{
+    $query = \App\Models\RiwayatBahanMasuk::with('inventarisStok')
+        ->orderByDesc('waktu_masuk')
+        ->orderByDesc('id');
+
+    // Filter Pencarian (No. Surat Jalan / Nama Item / Supplier)
+    if ($request->filled('search')) {
+        $search = $request->search;
+        $query->where(function ($q) use ($search) {
+            $q->where('no_surat_jalan', 'like', "%{$search}%")
+              ->orWhere('nama_item', 'like', "%{$search}%")
+              ->orWhere('mitra_supplier', 'like', "%{$search}%");
+        });
+    }
+
+    // Filter Mitra Supplier
+    if ($request->filled('supplier') && $request->supplier !== 'Semua Supplier') {
+        $query->where('mitra_supplier', $request->supplier);
+    }
+
+    // Filter Tanggal Mulai & Selesai
+    if ($request->filled('dari_tanggal')) {
+        $query->whereDate('waktu_masuk', '>=', $request->dari_tanggal);
+    }
+    if ($request->filled('sampai_tanggal')) {
+        $query->whereDate('waktu_masuk', '<=', $request->sampai_tanggal);
+    }
+
+    $mutasiList = $query->paginate(15)->withQueryString();
+
+    // Data Statistik Ringkas untuk KPI Card
+    $totalTransaksiMasuk = \App\Models\RiwayatBahanMasuk::count();
+    $totalUnitMasuk = \App\Models\RiwayatBahanMasuk::sum('jumlah_masuk');
+    $mutasiBulanIni = \App\Models\RiwayatBahanMasuk::whereMonth('waktu_masuk', now()->month)
+        ->whereYear('waktu_masuk', now()->year)
+        ->count();
+    $suppliers = \App\Models\RiwayatBahanMasuk::whereNotNull('mitra_supplier')
+        ->distinct()
+        ->pluck('mitra_supplier');
+
+    return view('admin.mutasi-stok', compact(
+        'mutasiList',
+        'totalTransaksiMasuk',
+        'totalUnitMasuk',
+        'mutasiBulanIni',
+        'suppliers'
+        ));
+}
+public function memberRiwayatKlaimIndex(Request $request)
+    {
+        $query = \App\Models\LogKlaimHadiah::with('pelanggan.user')
+            ->orderByDesc('created_at');
+
+        // Filter Pencarian (Nama Member / Hadiah / No Nota / Kasir)
+        if ($request->filled('search')) {
+            $search = $request->search;
+            $query->where(function ($q) use ($search) {
+                $q->where('nama_member', 'like', "%{$search}%")
+                  ->orWhere('nama_hadiah', 'like', "%{$search}%")
+                  ->orWhere('no_nota', 'like', "%{$search}%")
+                  ->orWhere('nama_kasir', 'like', "%{$search}%");
+            });
+        }
+
+        // Filter Tipe Klaim
+        if ($request->filled('tipe') && $request->tipe !== 'Semua Tipe') {
+            $query->where('tipe_klaim', $request->tipe);
+        }
+
+        // Filter Bulan (Default bulan berjalan jika filter periode = bulan_ini, atau semua jika dipilih)
+        $periode = $request->get('periode', 'bulan_ini');
+        if ($periode === 'bulan_ini') {
+            $query->whereMonth('created_at', now()->month)
+                  ->whereYear('created_at', now()->year);
+        }
+
+        $claims = $query->paginate(15)->withQueryString();
+
+        $totalKlaimBulanIni = \App\Models\LogKlaimHadiah::whereMonth('created_at', now()->month)
+            ->whereYear('created_at', now()->year)
+            ->count();
+        $totalSemuaKlaim = \App\Models\LogKlaimHadiah::count();
+        $tipeList = \App\Models\LogKlaimHadiah::whereNotNull('tipe_klaim')->distinct()->pluck('tipe_klaim');
+
+        return view('admin.member-riwayat-klaim', compact(
+            'claims',
+            'totalKlaimBulanIni',
+            'totalSemuaKlaim',
+            'tipeList',
+            'periode'
+        ));
+    }
+
+    public function memberDetail($pelangganId)
+    {
+        $member = \App\Models\Pelanggan::with([
+            'user',
+            'programLoyalitas' => fn ($q) => $q->orderByDesc('tanggal_transaksi')->orderByDesc('poin_id'),
+            'logKlaimHadiah' => fn ($q) => $q->orderByDesc('created_at'),
+            'pesanan' => fn ($q) => $q->orderByDesc('created_at')->limit(10),
+        ])->findOrFail($pelangganId);
+
+        return view('admin.member-detail', compact('member'));
+    }
+
+    public function memberTambahPoin(Request $request, $pelangganId)
+    {
+        $request->validate([
+            'jumlah_poin' => 'required|integer|min:1|max:10000',
+        ]);
+
+        $member = \App\Models\Pelanggan::with('user')->findOrFail($pelangganId);
+        $poin = (int) $request->jumlah_poin;
+
+        // 1. Tambah saldo poin & catat log ke tabel program_loyalitas
+        \App\Models\ProgramLoyalitas::tambahPoin($member->pelanggan_id, $poin);
+
+        // 2. Tambah 1x frekuensi kunjungan & update waktu kunjungan terakhir
+        $member->increment('total_kunjungan', 1);
+        $member->refresh();
+
+        $tierBaru = $member->loyalty_tier;
+        if ($member->total_kunjungan >= 20) {
+            $tierBaru = 'VIP Club';
+        } elseif ($member->total_kunjungan >= 10) {
+            $tierBaru = 'Tier Emas';
+        } elseif ($member->total_kunjungan >= 5) {
+            $tierBaru = 'Tier Reguler';
+        }
+
+        $member->update([
+            'terakhir_kunjungan' => now(),
+            'loyalty_tier' => $tierBaru,
+        ]);
+
+        $nama = $member->user?->nama ?? $member->display_kode_member;
+
+        return redirect()
+            ->route('admin.member.detail', $member->pelanggan_id)
+            ->with('success', "Berhasil menambahkan +{$poin} poin & +1x kunjungan ke akun {$nama}.");
+    }
+
+public function memberTukarPoin(Request $request, $pelangganId)
+    {
+        $request->validate([
+            'jumlah_poin' => 'required|integer|min:1',
+            'nama_reward' => 'required|string|max:150',
+        ]);
+
+        $member = \App\Models\Pelanggan::with('user')->findOrFail($pelangganId);
+        $poinKeluar = (int) $request->jumlah_poin;
+
+        $transaksi = \App\Models\ProgramLoyalitas::tukarVoucher($member->pelanggan_id, $poinKeluar);
+
+        if (! $transaksi) {
+            return redirect()
+                ->route('admin.member.detail', $member->pelanggan_id)
+                ->with('error', "Saldo poin tidak mencukupi (Saldo saat ini: {$member->saldo_poin} pts).");
+        }
+
+        $nama = $member->user?->nama ?? $member->display_kode_member;
+
+        \App\Models\LogKlaimHadiah::create([
+            'pelanggan_id' => $member->pelanggan_id,
+            'nama_member' => $nama,
+            'nama_hadiah' => $request->nama_reward,
+            'tipe_klaim' => "Tukar {$poinKeluar} Poin",
+            'nama_kasir' => auth()->user()?->nama ?? 'Admin Kasir',
+            'no_nota' => 'RDM-' . date('Ymd') . '-' . rand(100, 999),
+        ]);
+
+        return redirect()
+            ->route('admin.member.detail', $member->pelanggan_id)
+            ->with('success', "Berhasil menukarkan {$poinKeluar} poin milik {$nama} dengan {$request->nama_reward}.");
+    }
 }

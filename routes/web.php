@@ -61,6 +61,7 @@ Route::middleware(['auth', 'admin.only'])->prefix('admin')->name('admin.')->grou
 
     // Manajemen Stok & Logistik Gerai Routes
     Route::get('/stok', [DashboardController::class, 'stokIndex'])->name('stok.index');
+    Route::get('/stok/mutasi', [DashboardController::class, 'stokMutasiIndex'])->name('stok.mutasi');
     Route::get('/stok/live-data', [DashboardController::class, 'stokLiveData'])->name('stok.live-data');
     Route::post('/stok/catat-masuk', [DashboardController::class, 'storeBahanMasuk'])->name('stok.catat-masuk');
     Route::post('/stok/tambah-item', [DashboardController::class, 'storeTambahItemBaru'])->name('stok.tambah-item');
@@ -72,6 +73,10 @@ Route::middleware(['auth', 'admin.only'])->prefix('admin')->name('admin.')->grou
     Route::post('/member/klaim-hadiah', [DashboardController::class, 'storeKlaimHadiah'])->name('member.klaim-hadiah');
     Route::get('/member/scan-ajax', [DashboardController::class, 'scanMemberAjax'])->name('member.scan-ajax');
     Route::post('/member/update-program-hadiah', [DashboardController::class, 'updateProgramHadiahConfig'])->name('member.update-program-hadiah');
+    Route::get('/member/riwayat-klaim', [DashboardController::class, 'memberRiwayatKlaimIndex'])->name('member.riwayat-klaim');
+    Route::get('/member/{pelanggan}', [DashboardController::class, 'memberDetail'])->name('member.detail');
+    Route::post('/member/{pelanggan}/tambah-poin', [DashboardController::class, 'memberTambahPoin'])->name('member.tambah-poin');
+    Route::post('/member/{pelanggan}/tukar-poin', [DashboardController::class, 'memberTukarPoin'])->name('member.tukar-poin');
 
     // Laporan Penjualan & Analitik Gerai Routes
     Route::get('/laporan', [DashboardController::class, 'laporanIndex'])->name('laporan.index');

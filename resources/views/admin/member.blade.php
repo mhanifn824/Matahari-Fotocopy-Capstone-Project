@@ -546,10 +546,10 @@
                                                 </button>
                                                 @endif
                                             @else
-                                                <button type="button" onclick="viewMemberDetail('{{ $m->pelanggan_id }}', '{{ addslashes($m->user?->nama) }}', '{{ $m->display_kode_member }}', '{{ $m->saldo_poin }}', '{{ $m->total_kunjungan }}')" class="bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 font-bold text-[11px] px-3 py-1.5 rounded-xl transition flex items-center gap-1 mx-auto">
-                                                    <span>Detail</span>
-                                                    <span>&gt;</span>
-                                                </button>
+                                                <a href="{{ route('admin.member.detail', $m->pelanggan_id) }}" class="bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 font-bold text-[11px] px-3 py-1.5 rounded-xl transition inline-flex items-center gap-1 mx-auto">
+    <span>Detail</span>
+    <span>&gt;</span>
+</a>
                                             @endif
                                         </td>
                                     </tr>
@@ -627,12 +627,12 @@
                         </div>
 
                         <!-- View All Button -->
-                        <button type="button" onclick="alert('Riwayat seluruh klaim reward bulan ini tersimpan aman di database.')" class="w-full py-2.5 rounded-2xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 font-bold text-xs transition flex items-center justify-center gap-1.5">
-                            <svg class="w-3.5 h-3.5 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                            </svg>
-                            <span>Buka Semua Riwayat Klaim Bulan Ini</span>
-                        </button>
+                        <a href="{{ route('admin.member.riwayat-klaim') }}" class="w-full py-2.5 rounded-2xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 font-bold text-xs transition flex items-center justify-center gap-1.5">
+    <svg class="w-3.5 h-3.5 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+    </svg>
+    <span>Buka Semua Riwayat Klaim Bulan Ini</span>
+</a>
                     </div>
 
                     <!-- WIDGET 2: SCAN MEMBER CARD / QR WA -->
@@ -887,7 +887,7 @@
         }
 
         function viewMemberDetail(id, nama, kode, poin, kunjungan) {
-            alert(`Member: ${nama} (${kode})\nFrekuensi Kunjungan: ${kunjungan}x\nSaldo Poin: ${poin} pts`);
+            window.location.href = `/admin/member/${id}`;
         }
 
         function handleScanMember() {
