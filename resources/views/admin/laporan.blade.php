@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>Laporan Penjualan & Analitik Gerai - Matahari Fotocopy</title>
+    <title>Laporan Pendapatan & Penjualan Toko - Matahari Fotocopy</title>
     
     <!-- Favicon -->
     <link rel="icon" type="image/png" href="{{ asset('images/logo.png') }}">
@@ -100,7 +100,7 @@
                 <!-- Title & Breadcrumb -->
                 <div>
                     <h1 class="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-                        Laporan Penjualan &amp; Analitik Gerai
+                        Laporan Pendapatan &amp; Penjualan Toko
                     </h1>
                     <p class="text-xs text-slate-500 font-medium mt-1">
                         Rekapitulasi pendapatan dan tren transaksi Bintaro
@@ -230,7 +230,7 @@
                             <!-- Legend -->
                             <div class="flex items-center gap-2 text-[11px] sm:text-xs text-slate-600 font-semibold bg-slate-50 px-2.5 py-1.5 rounded-xl border border-slate-200/60">
                                 <span class="w-2.5 h-2.5 rounded bg-amber-500"></span>
-                                <span>Omzet Harian</span>
+                                <span>Pendapatan Harian</span>
                             </div>
                         </div>
 
@@ -340,7 +340,7 @@
                 <!-- Section Header -->
                 <div class="p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <div>
-                        <h3 class="text-sm font-extrabold text-slate-900">Transaksi Terakhir Gerai</h3>
+                        <h3 class="text-sm font-extrabold text-slate-900">Transaksi Terakhir Toko</h3>
                     </div>
                     <div class="flex items-center gap-3 text-xs text-slate-500 font-medium">
                         <span>Menampilkan <strong>{{ $orders->count() }}</strong> dari <strong>{{ $totalNotaPesanan }}</strong> nota</span>

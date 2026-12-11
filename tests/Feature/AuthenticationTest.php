@@ -150,7 +150,7 @@ class AuthenticationTest extends TestCase
         $response = $this->actingAs($admin)->get(route('admin.dashboard'));
 
         $response->assertStatus(200);
-        $response->assertSee('Dashboard Operasional Gerai');
+        $response->assertSee('Dashboard Operasional Toko');
         $response->assertDontSee('Hak Akses Terverifikasi');
     }
 

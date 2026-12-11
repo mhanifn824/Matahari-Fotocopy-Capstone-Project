@@ -139,6 +139,18 @@
             </div>
         </div>
 
+        <!-- PANDUAN CEPAT KASIR -->
+        <div class="px-4 md:px-8 pb-4">
+            <div class="bg-blue-50/80 border border-blue-200/80 rounded-2xl px-4 py-3 flex items-start sm:items-center gap-2.5 text-xs text-blue-900 shadow-2xs">
+                <svg class="w-4 h-4 text-blue-600 shrink-0 mt-0.5 sm:mt-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                </svg>
+                <p class="leading-relaxed">
+                    <strong class="font-extrabold text-blue-950">Panduan Cepat Kasir:</strong> Pilih tab 'Siap Klaim' untuk melihat pelanggan yang sudah berhak menerima hadiah kunjungan, lalu klik tombol 'Klaim Hadiah' untuk mencatat penyerahan hadiah di loket.
+                </p>
+            </div>
+        </div>
+
         <!-- ========================================== -->
         <!-- 4 KPI SUMMARY METRIC CARDS                 -->
         <!-- ========================================== -->
@@ -457,7 +469,7 @@
                                                 </div>
                                                 <div>
                                                     <div class="flex items-center gap-1.5 flex-wrap">
-                                                        <h4 class="font-extrabold text-slate-900 leading-tight">{{ $m->user?->nama ?? 'Member Gerai' }}</h4>
+                                                        <h4 class="font-extrabold text-slate-900 leading-tight">{{ $m->user?->nama ?? 'Member Toko' }}</h4>
                                                         @if($m->badge_label)
                                                         <span class="px-1.5 py-0.2 rounded text-[9px] font-extrabold tracking-wide uppercase bg-slate-100 text-slate-600 border border-slate-200">
                                                             {{ $m->badge_label }}
@@ -689,7 +701,7 @@
             <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
                 <div class="flex items-center gap-2">
                     <span class="text-lg">✨</span>
-                    <h3 class="text-sm font-extrabold text-slate-900">Daftarkan Member Baru Gerai</h3>
+                    <h3 class="text-sm font-extrabold text-slate-900">Daftarkan Member Baru Toko</h3>
                 </div>
                 <button type="button" onclick="closeModalMemberBaru()" class="text-slate-400 hover:text-slate-600 font-bold">✕</button>
             </div>
@@ -792,7 +804,7 @@
                         ⚙️
                     </div>
                     <div>
-                        <h3 class="text-sm font-extrabold text-slate-900">Konfigurasi Program Hadiah Gerai</h3>
+                        <h3 class="text-sm font-extrabold text-slate-900">Konfigurasi Program Hadiah Toko</h3>
                         <p class="text-[11px] text-slate-400">Atur parameter perolehan poin &amp; stamp member</p>
                     </div>
                 </div>

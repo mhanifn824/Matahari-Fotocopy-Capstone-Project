@@ -110,7 +110,7 @@
                             </div>
                             <div>
                                 <div class="flex items-center gap-2 flex-wrap">
-                                    <h2 class="text-xl font-black text-slate-900">{{ $member->user?->nama ?? 'Member Gerai' }}</h2>
+                                    <h2 class="text-xl font-black text-slate-900">{{ $member->user?->nama ?? 'Member Toko' }}</h2>
                                     @if($member->badge_label)
                                     <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase bg-slate-100 text-slate-700 border border-slate-200">
                                         {{ $member->badge_label }}

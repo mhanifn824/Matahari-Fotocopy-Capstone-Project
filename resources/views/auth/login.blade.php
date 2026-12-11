@@ -127,7 +127,7 @@
                     Solusi Cetak Cepat, Presisi & Pantau Status Pesanan Real-Time.
                 </h1>
                 <p class="text-sm sm:text-base text-slate-600 max-w-2xl font-normal leading-relaxed">
-                    Platform integrasi digital print modern untuk monitoring pesanan fleksibel, proofing warna terkalibrasi, hingga pengiriman instan.
+                    Layanan cetak dokumen &amp; fotokopi online untuk memantau pesanan dengan mudah, hasil cetak tajam dan rapi, hingga ambil cepat tanpa antre.
                 </p>
             </div>
 
@@ -146,14 +146,14 @@
                         </div>
                         <h3 class="font-bold text-slate-900 text-base mb-1.5">Status Real-Time</h3>
                         <p class="text-xs text-slate-500 leading-relaxed">
-                            Notifikasi instan saat file divalidasi, masuk rip spooling, hingga siap dipickup.
+                            Pantau status pesanan secara langsung mulai dari berkas diterima, dicetak, hingga siap diambil di toko.
                         </p>
                     </div>
                     <div class="mt-4 pt-3 border-t border-slate-100 flex items-center gap-1.5 text-[11px] font-bold text-brand-500 uppercase tracking-wider font-mono">
                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/>
                         </svg>
-                        <span>LIVE DISPATCH</span>
+                        <span>PANTAU LANGSUNG</span>
                     </div>
                 </div>
 
@@ -166,16 +166,16 @@
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M7 7h.01M7 3h5a2 2 0 011.414.586l7 7a2 2 0 010 2.828l-5 5a2 2 0 01-2.828 0l-7-7A2 2 0 015 9V5a2 2 0 012-2z"/>
                             </svg>
                         </div>
-                        <h3 class="font-bold text-slate-900 text-base mb-1.5">Loyalty & Diskon</h3>
+                        <h3 class="font-bold text-slate-900 text-base mb-1.5">Poin &amp; Diskon Member</h3>
                         <p class="text-xs text-slate-500 leading-relaxed">
-                            Cashback reward per meter cetak, tier membership korporat, & potongan invoice khusus.
+                            Kumpulkan poin setiap kali cetak atau belanja ATK, dan tukarkan dengan diskon atau hadiah menarik di toko.
                         </p>
                     </div>
                     <div class="mt-4 pt-3 border-t border-slate-100 flex items-center gap-1.5 text-[11px] font-bold text-brand-500 uppercase tracking-wider font-mono">
                         <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24">
                             <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
                         </svg>
-                        <span>UP TO 15% REBATE</span>
+                        <span>BONUS POIN &amp; HADIAH</span>
                     </div>
                 </div>
 
@@ -188,16 +188,16 @@
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M9 19l3 3m0 0l3-3m-3 3V10"/>
                             </svg>
                         </div>
-                        <h3 class="font-bold text-slate-900 text-base mb-1.5">Cloud Reprints</h3>
+                        <h3 class="font-bold text-slate-900 text-base mb-1.5">Cetak Ulang Praktis</h3>
                         <p class="text-xs text-slate-500 leading-relaxed">
-                            Arsip ICC profile & artwork siap cetak aman tersimpan untuk reorder 1-klik tanpa layout ulang.
+                            Berkas dokumen yang sudah diunggah tersimpan aman sehingga lebih mudah saat ingin cetak ulang tanpa atur ulang.
                         </p>
                     </div>
                     <div class="mt-4 pt-3 border-t border-slate-100 flex items-center gap-1.5 text-[11px] font-bold text-brand-500 uppercase tracking-wider font-mono">
                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M4 7v10c0 2 1 3 3 3h10c2 0 3-1 3-3V7c0-2-1-3-3-3H7C5 4 4 5 4 7z"/>
                         </svg>
-                        <span>RAW FILE VAULT</span>
+                        <span>ARSIP BERKAS AMAN</span>
                     </div>
                 </div>
             </div>
@@ -212,14 +212,14 @@
                         <div class="w-8 h-8 rounded-full bg-slate-800 text-white flex items-center justify-center text-[10px] font-bold ring-2 ring-white">5k+</div>
                     </div>
                     <div>
-                        <p class="text-xs font-bold text-slate-900 leading-tight">5.000+ Klien Aktif B2B & Kreator</p>
-                        <p class="text-[11px] text-slate-500">Tingkat akurasi warna 99.4% & ketepatan SLA cetak</p>
+                        <p class="text-xs font-bold text-slate-900 leading-tight">5.000+ Pelanggan Pelajar, Mahasiswa &amp; Kantor</p>
+                        <p class="text-[11px] text-slate-500">Hasil cetak tajam, rapi, dan selesai tepat waktu</p>
                     </div>
                 </div>
 
                 <div class="flex items-center gap-2 bg-slate-50 border border-slate-200 px-3 py-1.5 rounded-lg">
                     <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 pulse-indicator"></span>
-                    <span class="text-[11px] font-mono font-bold text-slate-700 tracking-wider">PLOTTER CLUSTER: RUNNING</span>
+                    <span class="text-[11px] font-mono font-bold text-slate-700 tracking-wider">MESIN CETAK: SIAP MELAYANI</span>
                 </div>
             </div>
 

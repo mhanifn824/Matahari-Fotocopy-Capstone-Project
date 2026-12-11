@@ -79,25 +79,25 @@
         }
     </style>
 </head>
-<body class="text-slate-800 antialiased min-h-screen flex flex-col selection:bg-blue-100 selection:text-blue-900">
+<body class="text-slate-800 antialiased min-h-screen flex flex-col selection:bg-blue-100 selection:text-blue-900 overflow-x-clip">
 
     <!-- ======================================================== -->
     <!-- TOP NAVIGATION BAR                                       -->
     <!-- ======================================================== -->
     <header class="bg-white/95 backdrop-blur-md border-b border-slate-100 sticky top-0 z-40 shadow-xs">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-18 flex items-center justify-between gap-4">
+        <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 min-h-[64px] py-2 flex items-center justify-between gap-2 sm:gap-4">
             
             <!-- Left Branding -->
-            <div class="flex items-center gap-6">
-                <a href="{{ route('customer.home') }}" class="flex items-center gap-2.5 group">
-                    <img src="{{ asset('images/logo.png') }}" alt="Matahari Fotocopy" class="h-10 w-auto object-contain transition transform group-hover:scale-105 duration-200">
+            <div class="flex items-center gap-3 sm:gap-6 min-w-0">
+                <a href="{{ route('customer.home') }}" class="flex items-center gap-2 sm:gap-2.5 group shrink-0">
+                    <img src="{{ asset('images/logo.png') }}" alt="Matahari Fotocopy" class="h-9 sm:h-10 w-auto object-contain transition transform group-hover:scale-105 duration-200">
                     <div class="hidden sm:block">
                         <span class="font-black text-slate-900 text-lg tracking-tight">Matahari<span class="text-blue-600">Fotocopy</span></span>
                         <p class="text-[10px] text-slate-400 font-medium">Digital Printing &amp; Retail ATK</p>
                     </div>
                 </a>
 
-                <!-- Nav Menu Links -->
+                <!-- Nav Menu Links (Desktop) -->
                 <nav class="hidden lg:flex items-center gap-1 text-xs font-bold text-slate-600" id="customerNav">
                     <a href="#home" data-target="home" class="nav-item px-3.5 py-2 rounded-xl text-blue-600 bg-blue-50 font-extrabold flex items-center gap-1.5 transition">
                         <span>Home</span>
@@ -121,9 +121,9 @@
             </div>
 
             <!-- Right Profile, Points & Logout -->
-            <div class="flex items-center gap-3">
+            <div class="flex items-center gap-2 sm:gap-3 shrink-0">
                 <!-- Loyalty Points Badge -->
-                <button type="button" onclick="openLoyaltyModal()" class="flex items-center gap-1.5 px-3 py-1.5 bg-amber-50 hover:bg-amber-100/80 border border-amber-200 text-amber-800 rounded-full text-xs font-bold font-mono transition shadow-2xs">
+                <button type="button" onclick="openLoyaltyModal()" class="flex items-center justify-center gap-1.5 px-3 py-2 min-h-[44px] bg-amber-50 hover:bg-amber-100/80 border border-amber-200 text-amber-800 rounded-full text-xs font-bold font-mono transition shadow-2xs whitespace-nowrap shrink-0">
                     <span>⭐</span>
                     <span>{{ number_format($saldoPoin) }} Poin</span>
                 </button>
@@ -140,9 +140,9 @@
                 </div>
 
                 <!-- Logout Form -->
-                <form action="{{ route('logout') }}" method="POST" class="inline">
+                <form action="{{ route('logout') }}" method="POST" class="inline shrink-0">
                     @csrf
-                    <button type="submit" title="Keluar dari akun" class="p-2 rounded-xl border border-slate-200 hover:bg-rose-50 hover:text-rose-600 hover:border-rose-200 text-slate-500 text-xs transition flex items-center">
+                    <button type="submit" title="Keluar dari akun" class="min-w-[44px] min-h-[44px] p-2.5 rounded-xl border border-slate-200 hover:bg-rose-50 hover:text-rose-600 hover:border-rose-200 text-slate-500 text-xs transition flex items-center justify-center">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/>
                         </svg>
@@ -151,6 +151,28 @@
             </div>
 
         </div>
+
+        <!-- Mobile Quick Navigation Bar (<= lg, horizontally scrollable without clipping) -->
+        <nav class="lg:hidden border-t border-slate-100 bg-white/95 px-3 py-1.5 flex items-center gap-1.5 overflow-x-auto custom-scrollbar text-xs font-bold text-slate-600" id="customerMobileNav">
+            <a href="#home" data-target="home" class="nav-item shrink-0 whitespace-nowrap px-3 py-2 min-h-[40px] rounded-xl text-blue-600 bg-blue-50 font-extrabold inline-flex items-center gap-1.5 transition">
+                <span>Home</span>
+            </a>
+            <a href="#katalog-print" data-target="katalog-print" class="nav-item shrink-0 whitespace-nowrap px-3 py-2 min-h-[40px] rounded-xl text-slate-600 font-bold hover:text-blue-600 hover:bg-slate-50 inline-flex items-center transition">
+                <span>Digital Printing</span>
+            </a>
+            <a href="#katalog-atk" data-target="katalog-atk" class="nav-item shrink-0 whitespace-nowrap px-3 py-2 min-h-[40px] rounded-xl text-slate-600 font-bold hover:text-blue-600 hover:bg-slate-50 inline-flex items-center transition">
+                <span>Katalog ATK</span>
+            </a>
+            <a href="#promo-section" data-target="promo-section" class="nav-item shrink-0 whitespace-nowrap px-3 py-2 min-h-[40px] rounded-xl text-slate-600 font-bold hover:text-blue-600 hover:bg-slate-50 inline-flex items-center transition">
+                <span>Promo &amp; Paket</span>
+            </a>
+            <a href="#pesanan-saya" data-target="pesanan-saya" class="nav-item shrink-0 whitespace-nowrap px-3 py-2 min-h-[40px] rounded-xl text-slate-600 font-bold hover:text-blue-600 hover:bg-slate-50 inline-flex items-center gap-1.5 transition">
+                <span>Pesanan Saya</span>
+                @if($customerOrders->where('status_pesanan', '!=', 'selesai')->count() > 0)
+                    <span class="w-2 h-2 rounded-full bg-blue-600 animate-pulse"></span>
+                @endif
+            </a>
+        </nav>
     </header>
 
     <!-- Flash Message Notification -->
@@ -221,24 +243,24 @@
             <!-- 3 CTA Action Buttons -->
             <div class="pt-4 flex flex-wrap items-center justify-center gap-3">
                 <!-- Button 1: Mulai Pesan Cetak -->
-                <button type="button" onclick="openCustomerOrderModal()" class="px-6 py-3.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold transition flex items-center gap-2 shadow-md shadow-blue-500/25 active:scale-95">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                <button type="button" onclick="openCustomerOrderModal()" class="w-full sm:w-auto min-h-[44px] px-6 py-3.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 shadow-md shadow-blue-500/25 active:scale-95">
+                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
                     </svg>
                     <span>Mulai Pesan Cetak</span>
                 </button>
 
                 <!-- Button 2: Katalog Alat Tulis (ATK) -->
-                <a href="#katalog-atk" class="px-6 py-3.5 bg-white hover:bg-slate-50 border border-blue-200 text-blue-700 rounded-xl text-xs font-bold transition flex items-center gap-2 shadow-2xs active:scale-95">
-                    <svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <a href="#katalog-atk" class="w-full sm:w-auto min-h-[44px] px-6 py-3.5 bg-white hover:bg-slate-50 border border-blue-200 text-blue-700 rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 shadow-2xs active:scale-95">
+                    <svg class="w-4 h-4 text-blue-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/>
                     </svg>
                     <span>Katalog Alat Tulis (ATK)</span>
                 </a>
 
                 <!-- Button 3: Daftar Member & Klaim Poin -->
-                <button type="button" onclick="openLoyaltyModal()" class="px-5 py-3.5 bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 rounded-xl text-xs font-bold transition flex items-center gap-2 active:scale-95">
-                    <svg class="w-4 h-4 text-amber-500" fill="currentColor" viewBox="0 0 20 20">
+                <button type="button" onclick="openLoyaltyModal()" class="w-full sm:w-auto min-h-[44px] px-5 py-3.5 bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 active:scale-95">
+                    <svg class="w-4 h-4 text-amber-500 shrink-0" fill="currentColor" viewBox="0 0 20 20">
                         <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/>
                     </svg>
                     <span>Daftar Member &amp; Klaim Poin</span>
@@ -628,7 +650,7 @@
                     Peralatan &amp; Alat Tulis Kantor (ATK) Terlengkap
                 </h2>
                 <p class="text-xs sm:text-sm text-slate-500">
-                    Penuhi kebutuhan operasional kantor, instansi, dan sekolah dengan harga grosir maupun grosir ATK. Terintegrasi langsung dengan stok fisik gerai admin.
+                    Penuhi kebutuhan operasional kantor, instansi, dan sekolah dengan harga eceran maupun grosir ATK. Terintegrasi langsung dengan stok fisik toko.
                 </p>
             </div>
 
@@ -705,16 +727,16 @@
                             </div>
 
                             @if($stok->jumlah_stok <= 0)
-                                <button type="button" disabled class="mt-2 w-full py-2 bg-slate-100 text-slate-400 cursor-not-allowed pointer-events-none rounded-xl text-[11px] font-bold transition flex items-center justify-center gap-1 border border-slate-200">
+                                <button type="button" disabled class="mt-2 w-full min-h-[40px] py-2 bg-slate-100 text-slate-400 cursor-not-allowed pointer-events-none rounded-xl text-[11px] font-bold transition flex items-center justify-center gap-1 border border-slate-200">
                                     <span>Stok Habis</span>
                                 </button>
                             @else
-                                <div class="mt-2 flex items-center gap-1.5">
-                                    <button type="button" onclick="addToCart({{ $stok->stok_id }}, '{{ addslashes($stok->nama_bahan) }}', {{ $stok->estimasi_harga }}, '{{ $stok->satuan }}', {{ $stok->jumlah_stok }}, '{{ $stok->gambar_url }}')" class="flex-1 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-[11px] font-black transition flex items-center justify-center gap-1 shadow-2xs active:scale-95" title="Tambah ke Keranjang Belanja">
-                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
-                                        <span>Keranjang</span>
+                                <div class="mt-2 flex items-center gap-1 sm:gap-1.5">
+                                    <button type="button" onclick="addToCart({{ $stok->stok_id }}, '{{ addslashes($stok->nama_bahan) }}', {{ $stok->estimasi_harga }}, '{{ $stok->satuan }}', {{ $stok->jumlah_stok }}, '{{ $stok->gambar_url }}')" class="flex-1 min-h-[40px] px-2 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-[11px] font-black transition flex items-center justify-center gap-1 shadow-2xs active:scale-95" title="Tambah ke Keranjang Belanja">
+                                        <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+                                        <span class="truncate">Keranjang</span>
                                     </button>
-                                    <button type="button" onclick="buyAtkNow({{ $stok->stok_id }}, '{{ addslashes($stok->nama_bahan) }}', {{ $stok->estimasi_harga }}, '{{ $stok->satuan }}', {{ $stok->jumlah_stok }}, '{{ $stok->gambar_url }}')" class="px-2.5 py-1.5 bg-slate-100 hover:bg-blue-50 text-slate-700 hover:text-blue-700 border border-slate-200 hover:border-blue-200 rounded-xl text-[11px] font-bold transition active:scale-95" title="Beli Langsung">
+                                    <button type="button" onclick="buyAtkNow({{ $stok->stok_id }}, '{{ addslashes($stok->nama_bahan) }}', {{ $stok->estimasi_harga }}, '{{ $stok->satuan }}', {{ $stok->jumlah_stok }}, '{{ $stok->gambar_url }}')" class="min-h-[40px] px-2.5 py-2 bg-slate-100 hover:bg-blue-50 text-slate-700 hover:text-blue-700 border border-slate-200 hover:border-blue-200 rounded-xl text-[11px] font-bold transition active:scale-95 shrink-0" title="Beli Langsung">
                                         Beli
                                     </button>
                                 </div>
@@ -808,14 +830,14 @@
                     </div>
                 </div>
 
-                <div class="flex items-center gap-2 shrink-0">
-                    <button type="button" onclick="refreshCustomerOrders(this)" title="Perbarui status antrean terkini" class="px-3.5 py-2 bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-xs font-bold rounded-xl shadow-2xs transition flex items-center gap-1.5 active:scale-95">
+                <div class="flex flex-wrap items-center gap-2 shrink-0">
+                    <button type="button" onclick="refreshCustomerOrders(this)" title="Perbarui status antrean terkini" class="min-h-[44px] px-3.5 py-2 bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-xs font-bold rounded-xl shadow-2xs transition flex items-center gap-1.5 active:scale-95">
                         <svg id="refreshIcon" class="w-3.5 h-3.5 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
                         </svg>
                         <span>Perbarui Status</span>
                     </button>
-                    <button type="button" onclick="openCustomerOrderModal()" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl shadow-md shadow-blue-500/20 transition flex items-center gap-1.5 active:scale-95">
+                    <button type="button" onclick="openCustomerOrderModal()" class="min-h-[44px] px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl shadow-md shadow-blue-500/20 transition flex items-center gap-1.5 active:scale-95">
                         <span>+ Buat Pesanan Baru</span>
                     </button>
                 </div>
@@ -860,16 +882,16 @@
                                 $statusBadgeBg = 'bg-emerald-50 text-emerald-700 border-emerald-200';
                                 $statusDotBg = 'bg-emerald-500';
                                 $statusDesc = $isRetailAtk
-                                    ? 'Barang ATK Anda telah disiapkan oleh kasir. Silakan sebutkan Nomor Nota / Tiket di loket kasir gerai Bintaro Sektor 7 untuk mengambil barang.'
-                                    : 'Hasil cetak Anda telah selesai diproses & siap diambil di loket kasir gerai Bintaro Sektor 7.';
+                                    ? 'Barang ATK Anda telah disiapkan oleh kasir. Silakan sebutkan Nomor Nota / Tiket di loket kasir toko Bintaro Sektor 7 untuk mengambil barang.'
+                                    : 'Hasil cetak Anda telah selesai diproses & siap diambil di loket kasir toko Bintaro Sektor 7.';
                             } elseif (in_array($alurRaw, ['diterima', 'menunggu', 'antrean'], true) || in_array($statusPesananRaw, ['menunggu', 'diterima'], true)) {
                                 $currentStep = 1;
                                 $statusStepLabel = ($alurRaw === 'menunggu' || $statusPesananRaw === 'menunggu') ? 'Menunggu Konfirmasi' : 'Diterima di Antrean';
                                 $statusBadgeBg = ($alurRaw === 'menunggu' || $statusPesananRaw === 'menunggu') ? 'bg-orange-50 text-orange-800 border-orange-200' : 'bg-blue-50 text-blue-700 border-blue-200';
                                 $statusDotBg = ($alurRaw === 'menunggu' || $statusPesananRaw === 'menunggu') ? 'bg-orange-500' : 'bg-blue-500';
                                 $statusDesc = ($alurRaw === 'menunggu' || $statusPesananRaw === 'menunggu')
-                                    ? 'Pesanan telah masuk antrean workshop gerai. Menunggu konfirmasi & pengecekan berkas oleh admin/kasir.'
-                                    : 'Pesanan telah diterima gerai. Berkas siap dijadwalkan masuk mesin cetak.';
+                                    ? 'Pesanan telah masuk antrean workshop toko. Menunggu konfirmasi & pengecekan berkas oleh admin/kasir.'
+                                    : 'Pesanan telah diterima toko. Berkas siap dijadwalkan masuk mesin cetak.';
                             } elseif (in_array($alurRaw, ['sedang diproses', 'sedang cetak', 'sedang jilid', 'menunggu bahan', 'cetak', 'salin', 'finishing', 'proses'], true) || $statusPesananRaw === 'proses') {
                                 $currentStep = 2;
                                 $statusStepLabel = $order->antreanMesin?->status_alur ?: 'Sedang Diproses';
@@ -881,7 +903,7 @@
                                 $statusStepLabel = 'Diterima di Antrean';
                                 $statusBadgeBg = 'bg-blue-50 text-blue-700 border-blue-200';
                                 $statusDotBg = 'bg-blue-500';
-                                $statusDesc = 'Pesanan telah masuk antrean workshop gerai. Menunggu giliran mesin cetak & pengecekan berkas.';
+                                $statusDesc = 'Pesanan telah masuk antrean workshop toko. Menunggu giliran mesin cetak & pengecekan berkas.';
                             }
                         @endphp
 
@@ -1078,19 +1100,19 @@
         <div class="bg-white rounded-3xl max-w-xl w-full shadow-2xl border border-slate-100 max-h-[92vh] flex flex-col overflow-hidden">
             
             <!-- Modal Header (Fixed) -->
-            <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-white shrink-0">
-                <div class="flex items-center gap-3">
-                    <div class="w-10 h-10 rounded-2xl bg-gradient-to-tr from-blue-600 to-indigo-500 text-white flex items-center justify-center shadow-md shadow-blue-500/20">
+            <div class="px-4 sm:px-6 py-4 border-b border-slate-100 flex items-center justify-between gap-2 bg-white shrink-0">
+                <div class="flex items-center gap-3 min-w-0">
+                    <div class="w-10 h-10 rounded-2xl bg-gradient-to-tr from-blue-600 to-indigo-500 text-white flex items-center justify-center shadow-md shadow-blue-500/20 shrink-0">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/>
                         </svg>
                     </div>
-                    <div>
-                        <h3 class="font-extrabold text-slate-900 text-base tracking-tight" id="orderModalTitle">Kirim Berkas &amp; Buat Pesanan</h3>
-                        <p class="text-xs text-slate-400 font-medium">Pesanan otomatis masuk ke antrean workshop kasir</p>
+                    <div class="min-w-0">
+                        <h3 class="font-extrabold text-slate-900 text-sm sm:text-base tracking-tight truncate" id="orderModalTitle">Kirim Berkas &amp; Buat Pesanan</h3>
+                        <p class="text-[11px] sm:text-xs text-slate-400 font-medium truncate">Pesanan otomatis masuk ke antrean workshop kasir</p>
                     </div>
                 </div>
-                <button type="button" onclick="closeCustomerOrderModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center transition">
+                <button type="button" onclick="closeCustomerOrderModal()" class="min-w-[44px] min-h-[44px] w-11 h-11 sm:w-9 sm:h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center transition shrink-0">
                     ✕
                 </button>
             </div>
@@ -1098,7 +1120,7 @@
             <!-- Modal Body (Scrollable with Slim Scrollbar) -->
             <form id="custOrderForm" action="{{ route('customer.order.store') }}" method="POST" enctype="multipart/form-data" class="flex flex-col flex-1 overflow-hidden">
                 @csrf
-                <div class="px-6 py-4 overflow-y-auto space-y-3.5 custom-scrollbar text-xs flex-1">
+                <div class="px-4 sm:px-6 py-4 overflow-y-auto space-y-3.5 custom-scrollbar text-xs flex-1">
                     
                     <!-- Row 1: Judul Dokumen & Pilih Produk -->
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -1133,34 +1155,35 @@
                             <span class="text-[11px] text-slate-400 font-medium">Opsional jika ATK</span>
                         </div>
                         
-                        <div id="dropzone-cust-file" onclick="document.getElementById('cust-file-input').click()" class="border-2 border-dashed border-blue-200 hover:border-blue-400 bg-blue-50/30 hover:bg-blue-50/60 rounded-2xl p-3.5 text-center cursor-pointer transition group relative">
+                        <div id="dropzone-cust-file" onclick="document.getElementById('cust-file-input').click()" class="border-2 border-dashed border-blue-200 hover:border-blue-400 bg-blue-50/30 hover:bg-blue-50/60 rounded-2xl p-4 sm:p-5 min-h-[112px] flex flex-col justify-center text-center cursor-pointer transition group relative">
                             <input type="file" name="berkas" id="cust-file-input" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png" onchange="handleCustFileSelect(this)" class="hidden">
                             
                             <!-- Placeholder State -->
-                            <div id="cust-file-empty-state" class="flex flex-col items-center justify-center space-y-1">
-                                <div class="w-8 h-8 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center group-hover:scale-110 group-hover:bg-blue-200/80 transition duration-200">
-                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <div id="cust-file-empty-state" class="flex flex-col items-center justify-center space-y-1.5">
+                                <div class="w-10 h-10 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center group-hover:scale-110 group-hover:bg-blue-200/80 transition duration-200">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
                                     </svg>
                                 </div>
-                                <p class="text-xs font-bold text-slate-700">
-                                    <span class="text-blue-600 underline underline-offset-2">Klik untuk pilih file</span> atau seret dokumen ke sini
+                                <p class="text-xs font-bold text-slate-700 leading-snug">
+                                    <span class="inline-flex items-center justify-center min-h-[44px] sm:min-h-0 px-3 sm:px-0 py-1.5 sm:py-0 rounded-xl sm:rounded-none bg-blue-600 sm:bg-transparent text-white sm:text-blue-600 sm:underline sm:underline-offset-2">Pilih Berkas Dokumen</span>
+                                    <span class="hidden sm:inline"> atau seret dokumen ke sini</span>
                                 </p>
                                 <p class="text-[10px] text-slate-400">PDF, DOC, DOCX, JPG, PNG (Maksimal 20MB)</p>
                             </div>
 
                             <!-- Selected File State -->
-                            <div id="cust-file-selected-state" class="hidden flex items-center justify-between bg-white p-2.5 rounded-xl border border-blue-200 shadow-2xs">
-                                <div class="flex items-center gap-2.5 text-left truncate">
+                            <div id="cust-file-selected-state" class="hidden flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 bg-white p-2.5 rounded-xl border border-blue-200 shadow-2xs">
+                                <div class="flex items-center gap-2.5 text-left min-w-0 flex-1">
                                     <div id="cust-file-ext-badge" class="w-8 h-8 rounded-lg bg-red-100 text-red-600 font-black text-[10px] flex items-center justify-center shrink-0">
                                         PDF
                                     </div>
-                                    <div class="truncate">
+                                    <div class="min-w-0 flex-1">
                                         <p id="cust-file-name" class="font-bold text-slate-800 text-xs truncate">nama_file.pdf</p>
-                                        <p id="cust-file-info" class="text-[11px] text-emerald-600 font-semibold">✓ 63 Halaman terdeteksi otomatis</p>
+                                        <p id="cust-file-info" class="text-[11px] text-emerald-600 font-semibold truncate">✓ 63 Halaman terdeteksi otomatis</p>
                                     </div>
                                 </div>
-                                <button type="button" onclick="event.stopPropagation(); removeCustSelectedFile();" class="text-[11px] font-bold text-slate-400 hover:text-rose-600 px-2 py-1 rounded-lg hover:bg-rose-50 transition shrink-0">
+                                <button type="button" onclick="event.stopPropagation(); removeCustSelectedFile();" class="min-h-[44px] sm:min-h-[36px] text-[11px] font-bold text-slate-500 hover:text-rose-600 px-3 py-2 rounded-lg hover:bg-rose-50 border border-slate-200 sm:border-transparent transition shrink-0">
                                     Ganti Berkas
                                 </button>
                             </div>
@@ -1188,16 +1211,16 @@
                     </div>
 
                     <!-- Row 3: 3 Kolom Sejajar Rapi: Halaman, Rangkap, Estimasi -->
-                    <div class="grid grid-cols-3 gap-2.5 items-end">
+                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 items-end">
                         <!-- Kolom 1: Halaman -->
                         <div>
                             <label class="block font-bold text-slate-700 text-xs mb-1.5 h-4 leading-4 truncate">
                                 Jml Halaman
                             </label>
                             <div class="flex items-center border border-slate-200 rounded-xl overflow-hidden bg-white shadow-2xs focus-within:ring-2 focus-within:ring-blue-500/20 focus-within:border-blue-500">
-                                <button type="button" onclick="adjustCustPages(-1)" class="w-7 h-10 flex items-center justify-center text-slate-400 hover:text-blue-600 hover:bg-blue-50/50 transition font-black text-sm select-none">−</button>
-                                <input type="number" name="jumlah_halaman" id="cust-pages" value="1" min="1" oninput="calculateCustPrice()" class="w-full h-10 text-center font-bold font-mono text-xs text-slate-800 focus:outline-none bg-transparent">
-                                <button type="button" onclick="adjustCustPages(1)" class="w-7 h-10 flex items-center justify-center text-slate-400 hover:text-blue-600 hover:bg-blue-50/50 transition font-black text-sm select-none">+</button>
+                                <button type="button" onclick="adjustCustPages(-1)" class="w-9 h-11 min-h-[44px] flex items-center justify-center text-slate-400 hover:text-blue-600 hover:bg-blue-50/50 transition font-black text-sm select-none shrink-0">−</button>
+                                <input type="number" name="jumlah_halaman" id="cust-pages" value="1" min="1" oninput="calculateCustPrice()" class="w-full min-w-0 h-11 text-center font-bold font-mono text-xs text-slate-800 focus:outline-none bg-transparent">
+                                <button type="button" onclick="adjustCustPages(1)" class="w-9 h-11 min-h-[44px] flex items-center justify-center text-slate-400 hover:text-blue-600 hover:bg-blue-50/50 transition font-black text-sm select-none shrink-0">+</button>
                             </div>
                         </div>
 
@@ -1207,18 +1230,18 @@
                                 Jml Rangkap <span id="cust-stock-badge" class="hidden text-[10px] font-extrabold text-emerald-600"></span>
                             </label>
                             <div class="flex items-center border border-slate-200 rounded-xl overflow-hidden bg-white shadow-2xs focus-within:ring-2 focus-within:ring-blue-500/20 focus-within:border-blue-500">
-                                <button type="button" onclick="adjustCustQty(-1)" class="w-7 h-10 flex items-center justify-center text-slate-400 hover:text-blue-600 hover:bg-blue-50/50 transition font-black text-sm select-none">−</button>
-                                <input type="number" name="kuantitas" id="cust-qty-input" value="1" min="1" oninput="calculateCustPrice()" class="w-full h-10 text-center font-bold font-mono text-xs text-slate-800 focus:outline-none bg-transparent">
-                                <button type="button" onclick="adjustCustQty(1)" class="w-7 h-10 flex items-center justify-center text-slate-400 hover:text-blue-600 hover:bg-blue-50/50 transition font-black text-sm select-none">+</button>
+                                <button type="button" onclick="adjustCustQty(-1)" class="w-9 h-11 min-h-[44px] flex items-center justify-center text-slate-400 hover:text-blue-600 hover:bg-blue-50/50 transition font-black text-sm select-none shrink-0">−</button>
+                                <input type="number" name="kuantitas" id="cust-qty-input" value="1" min="1" oninput="calculateCustPrice()" class="w-full min-w-0 h-11 text-center font-bold font-mono text-xs text-slate-800 focus:outline-none bg-transparent">
+                                <button type="button" onclick="adjustCustQty(1)" class="w-9 h-11 min-h-[44px] flex items-center justify-center text-slate-400 hover:text-blue-600 hover:bg-blue-50/50 transition font-black text-sm select-none shrink-0">+</button>
                             </div>
                         </div>
 
                         <!-- Kolom 3: Estimasi Biaya Highlight Card -->
-                        <div>
+                        <div class="col-span-2 sm:col-span-1">
                             <label class="block font-bold text-slate-700 text-xs mb-1.5 h-4 leading-4 truncate">
                                 Estimasi Biaya
                             </label>
-                            <div class="w-full h-10 px-2 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-extrabold font-mono text-xs flex items-center justify-center shadow-md shadow-blue-500/20">
+                            <div class="w-full h-11 px-2 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-extrabold font-mono text-xs flex items-center justify-center shadow-md shadow-blue-500/20">
                                 <span id="cust-price-display">Rp 300</span>
                             </div>
                         </div>
@@ -1281,18 +1304,18 @@
                 </div>
 
                 <!-- Sticky Footer: Always visible, never cut off! -->
-                <div class="px-6 py-3.5 bg-slate-50/90 border-t border-slate-100 flex items-center justify-between gap-3 shrink-0 rounded-b-3xl">
-                    <div class="flex items-center gap-1.5">
-                        <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider hidden sm:inline">Total:</span>
+                <div class="px-4 sm:px-6 py-3.5 bg-slate-50/90 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 shrink-0 rounded-b-3xl">
+                    <div class="flex items-center justify-between sm:justify-start gap-1.5">
+                        <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Total:</span>
                         <span id="cust-footer-price" class="text-base font-black font-mono text-blue-700">Rp 300</span>
                     </div>
-                    <div class="flex items-center gap-2">
-                        <button type="button" onclick="closeCustomerOrderModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 font-bold hover:bg-white hover:border-slate-300 transition text-xs">
+                    <div class="flex items-center gap-2 w-full sm:w-auto">
+                        <button type="button" onclick="closeCustomerOrderModal()" class="min-h-[44px] px-4 py-2.5 rounded-xl border border-slate-200 text-slate-600 font-bold hover:bg-white hover:border-slate-300 transition text-xs shrink-0">
                             Batal
                         </button>
-                        <button type="submit" id="cust-submit-btn" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-extrabold transition shadow-md shadow-blue-500/25 flex items-center gap-2 text-xs hover:scale-[1.02] active:scale-[0.98]">
+                        <button type="submit" id="cust-submit-btn" class="flex-1 sm:flex-none min-h-[44px] px-5 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-extrabold transition shadow-md shadow-blue-500/25 flex items-center justify-center gap-2 text-xs hover:scale-[1.02] active:scale-[0.98]">
                             <span>Kirim Pesanan Sekarang</span>
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
+                            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
                         </button>
                     </div>
                 </div>
@@ -1318,10 +1341,10 @@
                 <div class="text-3xl font-black text-amber-900 font-mono mt-0.5">
                     {{ number_format($saldoPoin) }}
                 </div>
-                <p class="text-[10px] text-amber-700 mt-1">Dapat ditukarkan dengan diskon cetak &amp; hadiah eksklusif di kasir gerai.</p>
+                <p class="text-[10px] text-amber-700 mt-1">Dapat ditukarkan dengan diskon cetak &amp; hadiah eksklusif di kasir toko.</p>
             </div>
 
-            <button type="button" onclick="closeLoyaltyModal()" class="w-full py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-slate-800 transition">
+            <button type="button" onclick="closeLoyaltyModal()" class="w-full min-h-[44px] py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-slate-800 transition">
                 Tutup
             </button>
         </div>
@@ -1331,23 +1354,23 @@
     <!-- MODAL 3: KERANJANG BELANJA ATK (SHOPPING CART)           -->
     <!-- ======================================================== -->
     <div id="modalCart" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
-        <div class="bg-white rounded-3xl max-w-lg w-full p-5 sm:p-6 shadow-2xl border border-slate-100 flex flex-col max-h-[92vh] my-auto">
+        <div class="bg-white rounded-3xl max-w-lg w-full p-4 sm:p-6 shadow-2xl border border-slate-100 flex flex-col max-h-[92vh] my-auto">
             
             <!-- Modal Header -->
-            <div class="flex items-center justify-between pb-3.5 border-b border-slate-100 shrink-0">
-                <div class="flex items-center gap-2.5">
-                    <div class="w-10 h-10 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center text-lg shadow-2xs">
+            <div class="flex items-center justify-between gap-2 pb-3.5 border-b border-slate-100 shrink-0">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <div class="w-10 h-10 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center text-lg shadow-2xs shrink-0">
                         🛒
                     </div>
-                    <div>
-                        <div class="flex items-center gap-2">
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-2 flex-wrap">
                             <h3 class="font-black text-slate-900 text-base sm:text-lg tracking-tight">Keranjang Belanja ATK</h3>
-                            <span id="cartModalItemCountBadge" class="px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 text-[10px] font-black font-mono">0 Item</span>
+                            <span id="cartModalItemCountBadge" class="px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 text-[10px] font-black font-mono shrink-0">0 Item</span>
                         </div>
                         <p class="text-[11px] text-slate-400">Pilih &amp; atur perlengkapan alat tulis kantor yang ingin dibeli</p>
                     </div>
                 </div>
-                <button type="button" onclick="closeCartModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-700 flex items-center justify-center text-sm font-bold transition">
+                <button type="button" onclick="closeCartModal()" class="min-w-[44px] min-h-[44px] w-11 h-11 sm:w-9 sm:h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-700 flex items-center justify-center text-sm font-bold transition shrink-0">
                     ✕
                 </button>
             </div>
@@ -1366,7 +1389,7 @@
                             Pilih kertas, pulpen, ordner, lakban, dan kebutuhan kantor lainnya di katalog untuk belanja mudah tanpa antre.
                         </p>
                     </div>
-                    <button type="button" onclick="closeCartModal(); window.location.hash='#katalog-atk';" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition shadow-xs active:scale-95 inline-flex items-center gap-2">
+                    <button type="button" onclick="closeCartModal(); window.location.hash='#katalog-atk';" class="min-h-[44px] px-5 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition shadow-xs active:scale-95 inline-flex items-center justify-center gap-2">
                         <span>Jelajahi Katalog ATK</span>
                         <span>&rarr;</span>
                     </button>
@@ -1401,7 +1424,7 @@
                         <span class="text-base shrink-0">🏪</span>
                         <div class="leading-relaxed">
                             <span class="font-bold">Ambil Langsung di Loket Toko:</span>
-                            <p class="text-[11px] text-blue-700 mt-0.5">Barang disiapkan langsung oleh staf gerai. Cukup sebutkan nama / nomor tiket Anda.</p>
+                            <p class="text-[11px] text-blue-700 mt-0.5">Barang disiapkan langsung oleh staf toko. Cukup sebutkan nama / nomor tiket Anda.</p>
                         </div>
                     </div>
 
@@ -1414,38 +1437,38 @@
                         <!-- Catatan Tambahan (Optional) -->
                         <div>
                             <label class="block text-[11px] font-bold text-slate-700 uppercase mb-1">Catatan Pesanan (Opsional)</label>
-                            <input type="text" name="catatan" id="cartCatatanInput" placeholder="Contoh: Tolong siapkan sebelum jam 1 siang / warna biru..." class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 focus:outline-hidden focus:border-blue-500 focus:ring-1 focus:ring-blue-500 bg-white">
+                            <input type="text" name="catatan" id="cartCatatanInput" placeholder="Contoh: Tolong siapkan sebelum jam 1 siang / warna biru..." class="w-full px-3 py-2.5 min-h-[44px] text-xs rounded-xl border border-slate-200 focus:outline-hidden focus:border-blue-500 focus:ring-1 focus:ring-blue-500 bg-white">
                         </div>
 
                         <!-- Metode Pembayaran -->
                         <div>
                             <label class="block text-[11px] font-bold text-slate-700 uppercase mb-1.5">Metode Pembayaran</label>
-                            <div class="grid grid-cols-3 gap-2" id="cartPaymentMethodsGroup">
-                                <label class="payment-method-card flex flex-col items-center justify-center p-2.5 rounded-xl border-2 border-blue-600 bg-blue-50/50 cursor-pointer text-center transition hover:border-blue-400">
+                            <div class="grid grid-cols-3 gap-1.5 sm:gap-2" id="cartPaymentMethodsGroup">
+                                <label class="payment-method-card flex flex-col items-center justify-center p-2 sm:p-2.5 min-h-[54px] rounded-xl border-2 border-blue-600 bg-blue-50/50 cursor-pointer text-center transition hover:border-blue-400">
                                     <input type="radio" name="metode_pembayaran" value="qris" checked class="sr-only" onchange="updatePaymentCardStyles(this)">
                                     <span class="text-xs font-black text-blue-700">QRIS</span>
-                                    <span class="text-[9px] text-slate-400 mt-0.5">E-Wallet / Bank</span>
+                                    <span class="text-[9px] text-slate-400 mt-0.5 leading-tight">E-Wallet / Bank</span>
                                 </label>
-                                <label class="payment-method-card flex flex-col items-center justify-center p-2.5 rounded-xl border border-slate-200 bg-white cursor-pointer text-center transition hover:border-blue-400">
+                                <label class="payment-method-card flex flex-col items-center justify-center p-2 sm:p-2.5 min-h-[54px] rounded-xl border border-slate-200 bg-white cursor-pointer text-center transition hover:border-blue-400">
                                     <input type="radio" name="metode_pembayaran" value="transfer" class="sr-only" onchange="updatePaymentCardStyles(this)">
                                     <span class="text-xs font-black text-slate-700">Transfer</span>
-                                    <span class="text-[9px] text-slate-400 mt-0.5">BCA / BRI / Mandiri</span>
+                                    <span class="text-[9px] text-slate-400 mt-0.5 leading-tight">BCA / BRI / Mandiri</span>
                                 </label>
-                                <label class="payment-method-card flex flex-col items-center justify-center p-2.5 rounded-xl border border-slate-200 bg-white cursor-pointer text-center transition hover:border-blue-400">
+                                <label class="payment-method-card flex flex-col items-center justify-center p-2 sm:p-2.5 min-h-[54px] rounded-xl border border-slate-200 bg-white cursor-pointer text-center transition hover:border-blue-400">
                                     <input type="radio" name="metode_pembayaran" value="tunai" class="sr-only" onchange="updatePaymentCardStyles(this)">
                                     <span class="text-xs font-black text-slate-700">Bayar di Kasir</span>
-                                    <span class="text-[9px] text-slate-400 mt-0.5">Tunai saat Ambil</span>
+                                    <span class="text-[9px] text-slate-400 mt-0.5 leading-tight">Tunai saat Ambil</span>
                                 </label>
                             </div>
                         </div>
 
                         <!-- Action Buttons -->
                         <div class="flex items-center gap-2 pt-2">
-                            <button type="button" onclick="clearCartConfirm()" class="px-3.5 py-2.5 rounded-xl border border-slate-200 hover:bg-rose-50 hover:text-rose-600 hover:border-rose-200 text-slate-500 text-xs font-bold transition flex items-center gap-1" title="Kosongkan Keranjang">
+                            <button type="button" onclick="clearCartConfirm()" class="min-h-[44px] min-w-[44px] px-3.5 py-2.5 rounded-xl border border-slate-200 hover:bg-rose-50 hover:text-rose-600 hover:border-rose-200 text-slate-500 text-xs font-bold transition flex items-center justify-center gap-1 shrink-0" title="Kosongkan Keranjang">
                                 <span>🗑️</span>
                                 <span class="hidden sm:inline">Kosongkan</span>
                             </button>
-                            <button type="submit" id="btnSubmitCart" class="flex-1 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-black text-xs transition shadow-md shadow-blue-500/20 flex items-center justify-center gap-2 active:scale-95 disabled:opacity-50 disabled:pointer-events-none">
+                            <button type="submit" id="btnSubmitCart" class="flex-1 min-h-[44px] px-4 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-black text-xs transition shadow-md shadow-blue-500/20 flex items-center justify-center gap-2 active:scale-95 disabled:opacity-50 disabled:pointer-events-none">
                                 <span id="btnSubmitCartText">Pesan &amp; Checkout ATK Sekarang</span>
                                 <span id="btnSubmitCartSpinner" class="hidden animate-spin">⏳</span>
                             </button>
@@ -1460,25 +1483,27 @@
     </div>
 
     <!-- Floating Quick Cart Button -->
-    <div id="floatingCartContainer" class="fixed bottom-6 right-6 z-40 transition-all duration-300">
-        <button type="button" onclick="openCartModal()" class="relative flex items-center gap-2.5 px-4 py-3 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white rounded-2xl shadow-xl shadow-blue-500/30 font-bold text-xs transition-all duration-200 active:scale-95 group border border-white/20">
-            <div class="relative">
+    <div id="floatingCartContainer" class="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-40 transition-all duration-300 max-w-[calc(100vw-2rem)]">
+        <button type="button" onclick="openCartModal()" class="relative min-h-[44px] flex items-center gap-2.5 px-4 py-3 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white rounded-2xl shadow-xl shadow-blue-500/30 font-bold text-xs transition-all duration-200 active:scale-95 group border border-white/20">
+            <div class="relative shrink-0">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/>
                 </svg>
                 <span id="floatingCartBadge" class="hidden absolute -top-2.5 -right-2.5 min-w-4.5 h-4.5 px-1 rounded-full bg-amber-400 text-slate-900 text-[10px] font-black flex items-center justify-center font-mono shadow-xs">0</span>
             </div>
-            <span class="font-extrabold tracking-tight">Keranjang ATK</span>
-            <span id="floatingCartTotal" class="hidden text-amber-300 font-mono font-extrabold text-[11px] pl-2 border-l border-white/20">Rp 0</span>
+            <span class="font-extrabold tracking-tight whitespace-nowrap">Keranjang ATK</span>
+            <span id="floatingCartTotal" class="hidden text-amber-300 font-mono font-extrabold text-[11px] pl-2 border-l border-white/20 whitespace-nowrap">Rp 0</span>
         </button>
     </div>
 
     <!-- Cart Toast Notification -->
-    <div id="cartToast" class="fixed top-20 right-4 sm:right-8 z-50 transform -translate-y-4 opacity-0 pointer-events-none transition-all duration-300">
-        <div class="flex items-center gap-3 px-4 py-3 bg-slate-900/95 backdrop-blur-md text-white rounded-2xl shadow-2xl border border-slate-700 text-xs font-semibold">
-            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
-            <span id="cartToastMsg">Item berhasil ditambahkan ke keranjang!</span>
-            <button type="button" onclick="openCartModal()" class="ml-2 px-3 py-1 bg-blue-600 hover:bg-blue-500 text-white text-[11px] font-bold rounded-xl transition shadow-xs">Lihat Keranjang</button>
+    <div id="cartToast" class="fixed top-20 left-4 right-4 sm:left-auto sm:right-8 z-50 transform -translate-y-4 opacity-0 pointer-events-none transition-all duration-300">
+        <div class="flex items-center justify-between sm:justify-start gap-3 px-4 py-3 bg-slate-900/95 backdrop-blur-md text-white rounded-2xl shadow-2xl border border-slate-700 text-xs font-semibold">
+            <div class="flex items-center gap-2.5 min-w-0">
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
+                <span id="cartToastMsg" class="truncate">Item berhasil ditambahkan ke keranjang!</span>
+            </div>
+            <button type="button" onclick="openCartModal()" class="ml-2 px-3 py-1.5 min-h-[36px] bg-blue-600 hover:bg-blue-500 text-white text-[11px] font-bold rounded-xl transition shadow-xs shrink-0">Lihat Keranjang</button>
         </div>
     </div>
 
@@ -1507,7 +1532,7 @@
                     Pesanan ATK Berhasil Dibuat!
                 </h3>
                 <p id="successModalMessage" class="text-xs text-slate-500 max-w-xs mx-auto leading-relaxed">
-                    Pesanan Anda telah diterima sistem dan langsung diteruskan ke loket kasir gerai Matahari Fotocopy.
+                    Pesanan Anda telah diterima sistem dan langsung diteruskan ke loket kasir toko Matahari Fotocopy.
                 </p>
             </div>
 
@@ -1550,11 +1575,11 @@
 
             <!-- Action Buttons -->
             <div class="space-y-2 pt-1">
-                <button type="button" onclick="goToMyOrdersFromSuccessModal()" class="w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold shadow-md shadow-blue-500/20 transition flex items-center justify-center gap-2 active:scale-95">
+                <button type="button" onclick="goToMyOrdersFromSuccessModal()" class="w-full min-h-[44px] py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold shadow-md shadow-blue-500/20 transition flex items-center justify-center gap-2 active:scale-95">
                     <span>Lihat di Pesanan &amp; Antrean Saya</span>
                     <span>&rarr;</span>
                 </button>
-                <button type="button" onclick="closeOrderSuccessModal()" class="w-full py-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-600 text-xs font-bold transition">
+                <button type="button" onclick="closeOrderSuccessModal()" class="w-full min-h-[44px] py-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-600 text-xs font-bold transition">
                     Lanjut Belanja di Toko
                 </button>
             </div>
@@ -2047,14 +2072,14 @@
                 totalPrice += subTotal;
 
                 html += `
-                    <div class="flex items-center justify-between gap-3 p-3 rounded-2xl bg-slate-50 hover:bg-slate-100/70 border border-slate-200/80 transition">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 p-3 rounded-2xl bg-slate-50 hover:bg-slate-100/70 border border-slate-200/80 transition">
                         <div class="flex items-center gap-3 min-w-0 flex-1">
                             <div class="w-11 h-11 rounded-xl bg-white border border-slate-200 p-1 flex items-center justify-center shrink-0 overflow-hidden">
                                 <img src="${item.gambar_url || '/images/stok/default.svg'}" alt="${item.nama_item}" class="w-full h-full object-contain">
                             </div>
                             <div class="min-w-0 flex-1">
                                 <h4 class="font-extrabold text-slate-900 text-xs truncate" title="${item.nama_item}">${item.nama_item}</h4>
-                                <div class="flex items-center gap-2 mt-0.5 text-[11px]">
+                                <div class="flex items-center flex-wrap gap-x-2 gap-y-0.5 mt-0.5 text-[11px]">
                                     <span class="font-mono text-blue-600 font-bold">Rp ${Number(item.harga_satuan).toLocaleString('id-ID')}</span>
                                     <span class="text-slate-400">/ ${item.satuan || 'Pcs'}</span>
                                     <span class="text-[9px] text-slate-400 font-medium">(Sisa: ${item.max_stok || 'Aman'})</span>
@@ -2063,22 +2088,22 @@
                         </div>
 
                         <!-- Stepper & Subtotal -->
-                        <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+                        <div class="flex items-center justify-between sm:justify-end gap-2 sm:gap-3 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-200/70">
                             <div class="flex items-center border border-slate-200 bg-white rounded-xl shadow-2xs overflow-hidden">
-                                <button type="button" onclick="updateCartItemQty(${item.stok_id}, -1)" class="w-6 h-6 sm:w-7 sm:h-7 flex items-center justify-center text-slate-600 hover:bg-slate-100 active:bg-slate-200 font-black text-xs transition">
+                                <button type="button" onclick="updateCartItemQty(${item.stok_id}, -1)" class="w-8 h-8 flex items-center justify-center text-slate-600 hover:bg-slate-100 active:bg-slate-200 font-black text-xs transition">
                                     -
                                 </button>
-                                <span class="w-7 sm:w-8 text-center text-xs font-mono font-bold text-slate-900">${item.kuantitas}</span>
-                                <button type="button" onclick="updateCartItemQty(${item.stok_id}, 1)" class="w-6 h-6 sm:w-7 sm:h-7 flex items-center justify-center text-slate-600 hover:bg-slate-100 active:bg-slate-200 font-black text-xs transition">
+                                <span class="w-8 text-center text-xs font-mono font-bold text-slate-900">${item.kuantitas}</span>
+                                <button type="button" onclick="updateCartItemQty(${item.stok_id}, 1)" class="w-8 h-8 flex items-center justify-center text-slate-600 hover:bg-slate-100 active:bg-slate-200 font-black text-xs transition">
                                     +
                                 </button>
                             </div>
 
-                            <div class="text-right w-16 sm:w-20">
+                            <div class="text-right min-w-[72px] sm:w-20">
                                 <span class="font-mono font-black text-xs text-slate-900 block truncate">Rp ${Number(subTotal).toLocaleString('id-ID')}</span>
                             </div>
 
-                            <button type="button" onclick="removeCartItem(${item.stok_id})" title="Hapus dari keranjang" class="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition">
+                            <button type="button" onclick="removeCartItem(${item.stok_id})" title="Hapus dari keranjang" class="min-w-[36px] min-h-[36px] p-2 flex items-center justify-center text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
                             </button>
                         </div>
@@ -2421,7 +2446,7 @@
         // ========================================================
         // DYNAMIC ACTIVE NAVBAR HIGHLIGHT & SCROLLSPY
         // ========================================================
-        const trackedNavItems = document.querySelectorAll('#customerNav .nav-item');
+        const trackedNavItems = document.querySelectorAll('#customerNav .nav-item, #customerMobileNav .nav-item');
         const trackedSectionIds = ['home', 'promo-section', 'katalog-print', 'katalog-atk', 'pesanan-saya'];
 
         function setActiveCustomerNav(targetId) {

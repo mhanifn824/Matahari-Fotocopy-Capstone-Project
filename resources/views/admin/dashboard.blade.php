@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>Dashboard Operasional Gerai - Matahari Fotocopy</title>
+    <title>Dashboard Operasional Toko - Matahari Fotocopy</title>
     
     <!-- Favicon -->
     <link rel="icon" type="image/png" href="{{ asset('images/logo.png') }}">
@@ -90,10 +90,10 @@
                 
                 <div>
                     <h1 class="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-                        Dashboard Operasional Gerai
+                        Dashboard Operasional Toko
                     </h1>
                     <p class="text-xs text-slate-500 mt-0.5 leading-relaxed">
-                        Pantau kinerja pesanan harian, omzet, antrean online, dan inventaris gerai Bintaro Sektor 7 secara waktu nyata.
+                        Pantau pesanan harian, pendapatan, antrean online, dan stok toko Bintaro Sektor 7 secara langsung.
                     </p>
                 </div>
 
@@ -151,7 +151,7 @@
                             </div>
                             <div>
                                 <div class="flex items-center gap-2">
-                                    <span class="font-extrabold text-emerald-800 text-sm">Status Inventaris Gerai Optimal</span>
+                                    <span class="font-extrabold text-emerald-800 text-sm">Status Stok Toko Optimal</span>
                                     <span class="bg-emerald-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider font-mono">
                                         SEMUA STOK AMAN
                                     </span>
@@ -337,7 +337,7 @@
                             <div>
                                 <div class="flex items-center gap-2">
                                     <h3 class="font-extrabold text-slate-900 text-sm sm:text-base">
-                                        Tren Omzet 7 Hari Terakhir
+                                        Tren Pendapatan 7 Hari Terakhir
                                     </h3>
                                     <span class="text-[11px] font-mono text-slate-500 bg-slate-100 px-2.5 py-0.5 rounded-full border border-slate-200/60 font-semibold">
                                         {{ $stats['periode_7_hari'] }}
@@ -433,7 +433,7 @@
                             <div id="chart-empty-overlay" class="absolute inset-0 flex items-center justify-center pointer-events-none {{ $stats['pesanan_hari_ini'] > 0 ? 'hidden' : '' }}">
                                 <div class="bg-white/90 backdrop-blur-xs px-4 py-2 rounded-xl border border-slate-200/80 shadow-2xs text-center">
                                     <span class="text-xs font-semibold text-slate-500">Belum ada riwayat transaksi 7 hari terakhir</span>
-                                    <p class="text-[10px] text-slate-400">Grafik omzet akan otomatis terbentuk seiring aktivitas transaksi kasir</p>
+                                    <p class="text-[10px] text-slate-400">Grafik pendapatan akan otomatis terbentuk seiring aktivitas transaksi kasir</p>
                                 </div>
                             </div>
                         </div>
@@ -614,7 +614,7 @@
                     <div>
                         <div class="flex items-center gap-2">
                             <h3 class="font-extrabold text-slate-900 text-sm sm:text-base">
-                                Antrean Berjalan di Gerai
+                                Antrean Berjalan di Toko
                             </h3>
                             <span id="queue-badge-title" class="bg-[#ea580c] text-white text-[10px] font-bold px-2.5 py-0.5 rounded-full font-mono uppercase tracking-wide">
                                 {{ $activeQueues->count() > 0 ? $activeQueues->count() . ' Prioritas Teratas' : '0 Antrean Berjalan' }}

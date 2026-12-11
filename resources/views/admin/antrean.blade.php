@@ -101,7 +101,7 @@
                         Pembelian Online
                     </h1>
                     <p class="text-xs text-slate-500 mt-0.5 leading-relaxed">
-                        Manajemen Antrean Online (Printing Workshop) &amp; Pembelian Retail ATK Gerai
+                        Manajemen Antrean Online (Printing Workshop) &amp; Pembelian Retail ATK Toko
                     </p>
                 </div>
 

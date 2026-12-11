@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>Transaksi Terakhir Gerai - Matahari Fotocopy</title>
+    <title>Transaksi Terakhir Toko - Matahari Fotocopy</title>
     
     <!-- Favicon -->
     <link rel="icon" type="image/png" href="{{ asset('images/logo.png') }}">
@@ -83,9 +83,9 @@
             
             <!-- Breadcrumbs -->
             <div class="flex items-center gap-2 text-xs font-semibold text-slate-500">
-                <a href="{{ route('admin.laporan.index') }}" class="hover:text-amber-600 transition">Laporan Omzet</a>
+                <a href="{{ route('admin.laporan.index') }}" class="hover:text-amber-600 transition">Laporan Pendapatan</a>
                 <span>/</span>
-                <span class="text-slate-900 font-bold">Transaksi Terakhir Gerai</span>
+                <span class="text-slate-900 font-bold">Transaksi Terakhir Toko</span>
             </div>
 
             @include('admin.partials.topbar-right')
@@ -97,10 +97,10 @@
                 
                 <div>
                     <h1 class="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-                        Transaksi Terakhir Gerai
+                        Transaksi Terakhir Toko
                     </h1>
                     <p class="text-xs text-slate-500 font-medium mt-1">
-                        Daftar lengkap seluruh nota transaksi gerai dari Kasir Walk-In dan Pembelian Online
+                        Daftar lengkap seluruh nota transaksi toko dari Kasir Walk-In dan Pembelian Online
                     </p>
                 </div>
 
@@ -110,7 +110,7 @@
                         <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
                         </svg>
-                        <span>Kembali ke Laporan Omzet</span>
+                        <span>Kembali ke Laporan Pendapatan</span>
                     </a>
 
                     <!-- Ekspor CSV -->
@@ -137,7 +137,7 @@
 
                 <!-- Total Omzet -->
                 <div class="bg-white rounded-2xl p-3.5 border border-slate-200/80 shadow-2xs">
-                    <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider font-mono">TOTAL OMZET</span>
+                    <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider font-mono">TOTAL PENDAPATAN</span>
                     <div class="text-xl sm:text-2xl font-black text-amber-600 font-mono mt-0.5">Rp {{ number_format($totalOmzet, 0, ',', '.') }}</div>
                     <span class="text-[11px] text-slate-500 font-medium">Akumulasi Pendapatan</span>
                 </div>
@@ -146,7 +146,7 @@
                 <div class="bg-white rounded-2xl p-3.5 border border-slate-200/80 shadow-2xs">
                     <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider font-mono">KASIR WALK-IN</span>
                     <div class="text-xl sm:text-2xl font-black text-emerald-600 font-mono mt-0.5">{{ $totalWalkIn }}</div>
-                    <span class="text-[11px] text-slate-500 font-medium">Transaksi Gerai</span>
+                    <span class="text-[11px] text-slate-500 font-medium">Transaksi Toko</span>
                 </div>
 
                 <!-- Pembelian Online -->
@@ -337,7 +337,7 @@
 
                                 <!-- Kasir -->
                                 <td class="py-3.5 px-4 whitespace-nowrap text-slate-600 text-xs font-semibold">
-                                    {{ $o->kasir_nama ?: 'Kasir Gerai' }}
+                                    {{ $o->kasir_nama ?: 'Kasir Toko' }}
                                 </td>
                             </tr>
                             @empty

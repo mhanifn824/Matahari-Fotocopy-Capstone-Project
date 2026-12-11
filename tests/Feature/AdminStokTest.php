@@ -43,7 +43,7 @@ class AdminStokTest extends TestCase
         $response = $this->actingAs($this->admin)->get(route('admin.stok.index'));
 
         $response->assertStatus(200);
-        $response->assertSee('Inventaris Bahan & Stok Gerai', false);
+        $response->assertSee('Stok Bahan & Barang Toko', false);
         $response->assertDontSee('GUDANG UTAMA BINTARO');
         $response->assertSee('Catat Bahan Masuk');
         $response->assertSee('Tambah Item Baru');

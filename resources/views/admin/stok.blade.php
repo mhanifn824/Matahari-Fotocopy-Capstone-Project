@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>Inventaris Bahan & Stok Gerai - Matahari Fotocopy</title>
+    <title>Stok Bahan & Barang Toko - Matahari Fotocopy</title>
     
     <!-- Favicon -->
     <link rel="icon" type="image/png" href="{{ asset('images/logo.png') }}">
@@ -102,7 +102,7 @@
                 <!-- Title & Breadcrumb -->
                 <div>
                     <h1 class="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-                        Inventaris Bahan & Stok Gerai
+                        Stok Bahan & Barang Toko
                     </h1>
                     <p class="text-xs text-slate-500 font-medium mt-1">
                         Pantau persediaan kertas, toner tinta, mika, kawat jilid, dan catat mutasi masuk/keluar
@@ -402,7 +402,7 @@
                 <!-- Table Footer & Pagination -->
                 <div class="px-5 py-3.5 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
                     <div>
-                        Menampilkan <span class="font-bold text-slate-800">{{ $items->count() }}</span> dari <span class="font-bold text-slate-800">{{ $totalItems }}</span> total item inventaris gerai
+                        Menampilkan <span class="font-bold text-slate-800">{{ $items->count() }}</span> dari <span class="font-bold text-slate-800">{{ $totalItems }}</span> total item stok toko
                     </div>
                     <div class="flex items-center gap-1">
                         {{ $items->links() }}

@@ -71,15 +71,15 @@ class AdminDashboardTest extends TestCase
         $response = $this->actingAs($this->admin)->get(route('admin.dashboard'));
 
         $response->assertStatus(200);
-        $response->assertSee('Dashboard Operasional Gerai');
+        $response->assertSee('Dashboard Operasional Toko');
         $response->assertSee('PESANAN HARI INI');
         $response->assertSee('PENDAPATAN SHIFT');
         $response->assertSee('ANTREAN AKTIF');
         $response->assertSee('BAHAN KRITIS');
-        $response->assertSee('Tren Omzet 7 Hari Terakhir');
+        $response->assertSee('Tren Pendapatan 7 Hari Terakhir');
         $response->assertSee('Metode Pembayaran');
         $response->assertSee('KONSUMSI BAHAN HARI INI');
-        $response->assertSee('Antrean Berjalan di Gerai');
+        $response->assertSee('Antrean Berjalan di Toko');
         $response->assertSee('Belum Ada Antrean Pesanan Berjalan');
         $response->assertSee('0 Antrean Berjalan');
     }

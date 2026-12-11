@@ -42,7 +42,7 @@ class AdminLaporanTest extends TestCase
         $response = $this->actingAs($this->admin)->get(route('admin.laporan.index'));
 
         $response->assertStatus(200);
-        $response->assertSee('Laporan Penjualan &amp; Analitik Gerai', false);
+        $response->assertSee('Laporan Pendapatan &amp; Penjualan Toko', false);
         $response->assertSee('Rekapitulasi pendapatan dan tren transaksi Bintaro');
         $response->assertDontSee('Bintaro harian');
         $response->assertDontSee('performa layanan, volume cetak');
@@ -56,7 +56,7 @@ class AdminLaporanTest extends TestCase
         $response->assertDontSee('Showing');
         $response->assertSee('Tren Pendapatan 7 Hari');
         $response->assertSee('pesanan');
-        $response->assertSee('Transaksi Terakhir Gerai');
+        $response->assertSee('Transaksi Terakhir Toko');
         $response->assertSee('Hari Ini');
         $response->assertSee('Rentang:');
         $response->assertSee('Ekspor Laporan Excel (.xlsx)');
@@ -145,7 +145,7 @@ class AdminLaporanTest extends TestCase
         $response = $this->actingAs($this->admin)->get(route('admin.laporan.transaksi'));
 
         $response->assertStatus(200);
-        $response->assertSee('Transaksi Terakhir Gerai');
+        $response->assertSee('Transaksi Terakhir Toko');
         $response->assertSee('Cari nomor nota atau nama pelanggan...');
         $response->assertSee('Andi Walk-in Gerai');
         $response->assertSee('Dewi Order Online');

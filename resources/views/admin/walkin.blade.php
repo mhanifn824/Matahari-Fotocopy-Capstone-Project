@@ -169,7 +169,7 @@
                     <!-- Dynamic Omset Loket Pill -->
                     <div class="bg-white border border-slate-200/90 shadow-2xs rounded-xl px-3 py-1.5 flex items-center gap-1.5 text-xs font-bold text-slate-800 shrink-0">
                         <span>💵</span>
-                        <span>Omset: <strong id="headerOmsetVal" class="text-slate-900">Rp {{ number_format($todayOmset, 0, ',', '.') }}</strong> <span id="headerCountVal" class="text-slate-500 font-normal">({{ $todayCount }} Transaksi)</span></span>
+                        <span>Pendapatan Hari Ini: <strong id="headerOmsetVal" class="text-slate-900">Rp {{ number_format($todayOmset, 0, ',', '.') }}</strong> <span id="headerCountVal" class="text-slate-500 font-normal">({{ $todayCount }} Transaksi)</span></span>
                     </div>
 
                 </div>

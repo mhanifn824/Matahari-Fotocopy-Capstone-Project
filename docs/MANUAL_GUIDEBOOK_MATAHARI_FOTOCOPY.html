@@ -1,0 +1,2114 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Buku Panduan Penggunaan Sistem (Manual Guidebook) — Matahari Fotocopy</title>
+    <link rel="icon" type="image/png" href="../public/images/logo.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --brand-900: #1e3a8a;
+            --brand-700: #00398f;
+            --brand-600: #0047b3;
+            --brand-500: #0056d2;
+            --brand-100: #dbeafe;
+            --brand-50: #eff6ff;
+            --amber-700: #b45309;
+            --amber-600: #d97706;
+            --amber-500: #f59e0b;
+            --amber-100: #fef3c7;
+            --amber-50: #fffbeb;
+            --emerald-700: #047857;
+            --emerald-600: #059669;
+            --emerald-50: #ecfdf5;
+            --rose-700: #be123c;
+            --rose-600: #e11d48;
+            --rose-50: #fff1f2;
+            --slate-900: #0f172a;
+            --slate-800: #1e293b;
+            --slate-700: #334155;
+            --slate-600: #475569;
+            --slate-500: #64748b;
+            --slate-300: #cbd5e1;
+            --slate-200: #e2e8f0;
+            --slate-100: #f1f5f9;
+            --slate-50: #f8fafc;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        html {
+            scroll-behavior: smooth;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', 'Segoe UI', Roboto, Arial, sans-serif;
+            background: #e9eff7;
+            color: var(--slate-800);
+            line-height: 1.6;
+            font-size: 13.5px;
+        }
+
+        /* Top Screen Toolbar (Hidden when printing) */
+        .screen-topbar {
+            position: sticky;
+            top: 0;
+            z-index: 90;
+            background: rgba(255, 255, 255, 0.94);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid var(--slate-200);
+            padding: 10px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .screen-topbar-brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: 800;
+            color: var(--slate-900);
+            font-size: 13px;
+        }
+
+        .screen-topbar-brand img {
+            height: 28px;
+            width: auto;
+        }
+
+        .screen-nav-links {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .screen-nav-links a {
+            text-decoration: none;
+            color: var(--slate-600);
+            font-size: 11.5px;
+            font-weight: 700;
+            padding: 5px 10px;
+            border-radius: 8px;
+            background: var(--slate-100);
+            transition: all 0.15s ease;
+        }
+
+        .screen-nav-links a:hover {
+            background: var(--brand-50);
+            color: var(--brand-600);
+        }
+
+        /* Floating Print Action Button */
+        .floating-actions {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            z-index: 100;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            align-items: flex-end;
+        }
+
+        .btn-print-floating {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            padding: 13px 20px;
+            border: none;
+            border-radius: 16px;
+            background: linear-gradient(135deg, var(--brand-500), var(--brand-700));
+            color: #ffffff;
+            font-family: inherit;
+            font-size: 13px;
+            font-weight: 800;
+            cursor: pointer;
+            box-shadow: 0 12px 28px rgba(0, 86, 210, 0.35);
+            transition: transform 0.15s ease, box-shadow 0.15s ease;
+        }
+
+        .btn-print-floating:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 16px 32px rgba(0, 86, 210, 0.42);
+        }
+
+        .btn-top-floating {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 14px;
+            border-radius: 12px;
+            background: #ffffff;
+            color: var(--slate-700);
+            border: 1px solid var(--slate-200);
+            text-decoration: none;
+            font-size: 11.5px;
+            font-weight: 700;
+            box-shadow: 0 6px 16px rgba(15, 23, 42, 0.08);
+        }
+
+        /* Main Document Paper Container */
+        .document-wrapper {
+            max-width: 210mm;
+            margin: 24px auto 80px auto;
+            background: #ffffff;
+            box-shadow: 0 12px 40px rgba(15, 23, 42, 0.10);
+            border-radius: 16px;
+            overflow: hidden;
+        }
+
+        /* Cover Page */
+        .cover-page {
+            min-height: 268mm;
+            padding: 20mm 18mm 16mm 18mm;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            position: relative;
+            background:
+                radial-gradient(circle at 92% 8%, rgba(245, 158, 11, 0.16) 0%, rgba(245, 158, 11, 0) 38%),
+                radial-gradient(circle at 6% 94%, rgba(0, 86, 210, 0.12) 0%, rgba(0, 86, 210, 0) 42%),
+                linear-gradient(180deg, #ffffff 0%, #f8fbff 100%);
+            border-bottom: 6px solid var(--amber-500);
+            page-break-after: always;
+            break-after: page;
+        }
+
+        .cover-top-strip {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 2px solid var(--brand-100);
+            padding-bottom: 14px;
+            gap: 12px;
+        }
+
+        .cover-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: var(--brand-50);
+            border: 1px solid var(--brand-100);
+            color: var(--brand-700);
+            padding: 6px 14px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+        }
+
+        .cover-version {
+            background: var(--amber-500);
+            color: #ffffff;
+            font-size: 11px;
+            font-weight: 800;
+            padding: 6px 14px;
+            border-radius: 999px;
+            letter-spacing: 0.04em;
+        }
+
+        .cover-hero {
+            text-align: center;
+            padding: 24px 8px;
+        }
+
+        .cover-logo-box {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 18px 28px;
+            background: #ffffff;
+            border: 2px solid var(--brand-100);
+            border-radius: 24px;
+            box-shadow: 0 12px 30px rgba(0, 86, 210, 0.08);
+            margin-bottom: 24px;
+        }
+
+        .cover-logo-box img {
+            height: 92px;
+            width: auto;
+            object-fit: contain;
+        }
+
+        .cover-kicker {
+            font-size: 12px;
+            font-weight: 800;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            color: var(--amber-600);
+            margin-bottom: 10px;
+        }
+
+        .cover-title {
+            font-size: 32px;
+            font-weight: 800;
+            color: var(--slate-900);
+            line-height: 1.2;
+            letter-spacing: -0.02em;
+            margin-bottom: 14px;
+        }
+
+        .cover-title span {
+            color: var(--brand-500);
+        }
+
+        .cover-subtitle {
+            font-size: 14.5px;
+            color: var(--slate-600);
+            max-width: 540px;
+            margin: 0 auto 24px auto;
+            font-weight: 500;
+        }
+
+        .cover-pill-row {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 8px;
+            margin-top: 8px;
+        }
+
+        .cover-pill {
+            font-size: 11.5px;
+            font-weight: 700;
+            padding: 6px 12px;
+            border-radius: 10px;
+            background: #ffffff;
+            border: 1px solid var(--slate-200);
+            color: var(--slate-700);
+        }
+
+        .cover-info-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+            margin-top: 20px;
+        }
+
+        .cover-info-card {
+            background: #ffffff;
+            border: 1.5px solid var(--slate-200);
+            border-radius: 16px;
+            padding: 16px 18px;
+            text-align: left;
+        }
+
+        .cover-info-card.highlight {
+            border-color: var(--amber-500);
+            background: var(--amber-50);
+        }
+
+        .cover-info-label {
+            font-size: 10.5px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--slate-500);
+            margin-bottom: 6px;
+        }
+
+        .cover-info-card.highlight .cover-info-label {
+            color: var(--amber-700);
+        }
+
+        .cover-info-value {
+            font-size: 13.5px;
+            font-weight: 800;
+            color: var(--slate-900);
+            margin-bottom: 4px;
+        }
+
+        .cover-info-desc {
+            font-size: 12px;
+            color: var(--slate-600);
+            line-height: 1.5;
+        }
+
+        .cover-team-list {
+            list-style: none;
+            margin-top: 6px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 4px 12px;
+            font-size: 11.5px;
+            color: var(--slate-700);
+            font-weight: 600;
+        }
+
+        .cover-footer {
+            margin-top: 18px;
+            padding-top: 12px;
+            border-top: 1px solid var(--slate-200);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 11px;
+            color: var(--slate-500);
+            font-weight: 600;
+        }
+
+        /* Content Body */
+        .content-body {
+            padding: 16mm 16mm 18mm 16mm;
+        }
+
+        /* Table of Contents Box */
+        .toc-card {
+            background: linear-gradient(135deg, var(--brand-50), #ffffff);
+            border: 1.5px solid var(--brand-100);
+            border-radius: 16px;
+            padding: 18px 20px;
+            margin-bottom: 24px;
+            break-inside: avoid;
+            page-break-inside: avoid;
+        }
+
+        .toc-title {
+            font-size: 14px;
+            font-weight: 800;
+            color: var(--brand-900);
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .toc-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px 16px;
+        }
+
+        .toc-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 8px;
+            text-decoration: none;
+            color: var(--slate-700);
+            font-size: 12px;
+            font-weight: 600;
+            padding: 6px 8px;
+            border-radius: 8px;
+            transition: background 0.15s;
+        }
+
+        .toc-item:hover {
+            background: rgba(255, 255, 255, 0.9);
+            color: var(--brand-600);
+        }
+
+        .toc-num {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 22px;
+            height: 22px;
+            border-radius: 6px;
+            background: var(--brand-500);
+            color: #ffffff;
+            font-size: 11px;
+            font-weight: 800;
+            flex-shrink: 0;
+        }
+
+        /* Section / Chapter Headers */
+        section.chapter {
+            margin-bottom: 28px;
+        }
+
+        .page-break-before {
+            page-break-before: always;
+            break-before: page;
+        }
+
+        .chapter-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding-bottom: 10px;
+            border-bottom: 2.5px solid var(--brand-500);
+            margin-bottom: 16px;
+            break-after: avoid;
+            page-break-after: avoid;
+        }
+
+        .chapter-badge {
+            background: linear-gradient(135deg, var(--brand-500), var(--brand-700));
+            color: #ffffff;
+            font-size: 11px;
+            font-weight: 800;
+            padding: 6px 12px;
+            border-radius: 10px;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            white-space: nowrap;
+        }
+
+        .chapter-badge.amber {
+            background: linear-gradient(135deg, var(--amber-500), var(--amber-600));
+        }
+
+        .chapter-title {
+            font-size: 19px;
+            font-weight: 800;
+            color: var(--slate-900);
+            letter-spacing: -0.01em;
+            line-height: 1.25;
+        }
+
+        h3.sub-title {
+            font-size: 15px;
+            font-weight: 800;
+            color: var(--brand-900);
+            margin: 18px 0 8px 0;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            break-after: avoid;
+            page-break-after: avoid;
+        }
+
+        p {
+            margin-bottom: 10px;
+            color: var(--slate-700);
+        }
+
+        /* Callout Boxes */
+        .callout {
+            border-radius: 14px;
+            padding: 13px 16px;
+            margin: 14px 0;
+            border: 1.5px solid;
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            break-inside: avoid;
+            page-break-inside: avoid;
+        }
+
+        .callout-icon {
+            font-size: 18px;
+            line-height: 1;
+            flex-shrink: 0;
+            margin-top: 2px;
+        }
+
+        .callout-title {
+            font-size: 12.5px;
+            font-weight: 800;
+            margin-bottom: 3px;
+        }
+
+        .callout-body {
+            font-size: 12.5px;
+            line-height: 1.55;
+        }
+
+        .callout-body p:last-child {
+            margin-bottom: 0;
+        }
+
+        .callout.info {
+            background: var(--brand-50);
+            border-color: var(--brand-100);
+            color: var(--brand-900);
+        }
+
+        .callout.tip {
+            background: var(--amber-50);
+            border-color: #fde68a;
+            color: #78350f;
+        }
+
+        .callout.success {
+            background: var(--emerald-50);
+            border-color: #a7f3d0;
+            color: #065f46;
+        }
+
+        .callout.warning {
+            background: var(--rose-50);
+            border-color: #fecdd3;
+            color: #881337;
+        }
+
+        /* Tables */
+        .table-wrap {
+            margin: 12px 0 16px 0;
+            border-radius: 14px;
+            overflow: hidden;
+            border: 1.5px solid var(--slate-200);
+            break-inside: avoid;
+            page-break-inside: avoid;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12.3px;
+        }
+
+        thead th {
+            background: var(--brand-900);
+            color: #ffffff;
+            text-align: left;
+            padding: 10px 12px;
+            font-weight: 700;
+            font-size: 11.5px;
+            letter-spacing: 0.02em;
+        }
+
+        thead.amber-head th {
+            background: var(--amber-600);
+        }
+
+        tbody td {
+            padding: 10px 12px;
+            border-bottom: 1px solid var(--slate-200);
+            vertical-align: top;
+            color: var(--slate-700);
+        }
+
+        tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+        tbody tr:nth-child(even) {
+            background: var(--slate-50);
+        }
+
+        /* Credential Highlight Box */
+        .cred-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+            margin: 12px 0 16px 0;
+            break-inside: avoid;
+            page-break-inside: avoid;
+        }
+
+        .cred-card {
+            border-radius: 16px;
+            padding: 15px 16px;
+            border: 2px solid var(--slate-200);
+            background: #ffffff;
+        }
+
+        .cred-card.admin {
+            border-color: var(--amber-500);
+            background: linear-gradient(180deg, #fffdf5 0%, #ffffff 100%);
+        }
+
+        .cred-card.customer {
+            border-color: var(--brand-500);
+            background: linear-gradient(180deg, #f5f9ff 0%, #ffffff 100%);
+        }
+
+        .cred-role {
+            display: inline-block;
+            font-size: 10.5px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            padding: 3px 10px;
+            border-radius: 999px;
+            margin-bottom: 8px;
+        }
+
+        .cred-card.admin .cred-role {
+            background: var(--amber-500);
+            color: #ffffff;
+        }
+
+        .cred-card.customer .cred-role {
+            background: var(--brand-500);
+            color: #ffffff;
+        }
+
+        .cred-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 6px 0;
+            border-bottom: 1px dashed var(--slate-200);
+            font-size: 12.5px;
+        }
+
+        .cred-row:last-child {
+            border-bottom: none;
+            padding-bottom: 0;
+        }
+
+        .cred-code {
+            font-family: Consolas, 'Courier New', monospace;
+            font-weight: 800;
+            font-size: 13px;
+            padding: 2px 8px;
+            border-radius: 6px;
+            background: var(--slate-100);
+            color: var(--slate-900);
+            border: 1px solid var(--slate-200);
+        }
+
+        /* Menu Module Card */
+        .menu-card {
+            border: 1.5px solid var(--slate-200);
+            border-radius: 16px;
+            padding: 16px 18px;
+            margin-bottom: 16px;
+            background: #ffffff;
+            break-inside: avoid;
+            page-break-inside: avoid;
+        }
+
+        .menu-card-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding-bottom: 10px;
+            margin-bottom: 12px;
+            border-bottom: 1.5px solid var(--slate-100);
+        }
+
+        .menu-card-title-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .menu-num {
+            width: 30px;
+            height: 30px;
+            border-radius: 10px;
+            background: var(--amber-500);
+            color: #ffffff;
+            font-weight: 800;
+            font-size: 13px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .menu-num.blue {
+            background: var(--brand-500);
+        }
+
+        .menu-card-title {
+            font-size: 15px;
+            font-weight: 800;
+            color: var(--slate-900);
+            line-height: 1.25;
+        }
+
+        .menu-card-sub {
+            font-size: 11.5px;
+            color: var(--slate-500);
+            font-weight: 600;
+        }
+
+        .menu-sidebar-tag {
+            font-size: 10.5px;
+            font-weight: 800;
+            padding: 4px 10px;
+            border-radius: 8px;
+            background: var(--brand-50);
+            color: var(--brand-700);
+            border: 1px solid var(--brand-100);
+            white-space: nowrap;
+        }
+
+        /* Numbered Steps List */
+        .step-list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 9px;
+            margin: 10px 0;
+        }
+
+        .step-list li {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            font-size: 12.8px;
+            color: var(--slate-700);
+        }
+
+        .step-badge {
+            min-width: 22px;
+            height: 22px;
+            border-radius: 999px;
+            background: var(--brand-500);
+            color: #ffffff;
+            font-size: 11px;
+            font-weight: 800;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            margin-top: 1px;
+        }
+
+        .step-badge.amber {
+            background: var(--amber-500);
+        }
+
+        /* UI Button Label Pill Reference */
+        .ui-btn {
+            display: inline-block;
+            padding: 1px 8px;
+            border-radius: 6px;
+            font-size: 11.5px;
+            font-weight: 800;
+            border: 1px solid var(--slate-300);
+            background: var(--slate-100);
+            color: var(--slate-900);
+            white-space: nowrap;
+        }
+
+        .ui-btn.amber {
+            background: var(--amber-100);
+            border-color: #fcd34d;
+            color: #92400e;
+        }
+
+        .ui-btn.blue {
+            background: var(--brand-100);
+            border-color: #93c5fd;
+            color: var(--brand-900);
+        }
+
+        .ui-btn.green {
+            background: var(--emerald-50);
+            border-color: #6ee7b7;
+            color: var(--emerald-700);
+        }
+
+        .ui-btn.red {
+            background: var(--rose-50);
+            border-color: #fda4af;
+            color: var(--rose-700);
+        }
+
+        /* Simple HTML/CSS Flow Diagram */
+        .flow-box {
+            background: var(--slate-50);
+            border: 1.5px solid var(--slate-200);
+            border-radius: 14px;
+            padding: 14px;
+            margin: 12px 0;
+            break-inside: avoid;
+            page-break-inside: avoid;
+        }
+
+        .flow-title {
+            font-size: 11.5px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: var(--slate-600);
+            margin-bottom: 10px;
+            text-align: center;
+        }
+
+        .flow-steps {
+            display: flex;
+            align-items: stretch;
+            justify-content: space-between;
+            gap: 6px;
+            flex-wrap: nowrap;
+        }
+
+        .flow-node {
+            flex: 1;
+            background: #ffffff;
+            border: 1.5px solid var(--brand-100);
+            border-radius: 10px;
+            padding: 8px 6px;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .flow-node.amber {
+            border-color: #fcd34d;
+            background: var(--amber-50);
+        }
+
+        .flow-node.green {
+            border-color: #6ee7b7;
+            background: var(--emerald-50);
+        }
+
+        .flow-node-step {
+            font-size: 9.5px;
+            font-weight: 800;
+            color: var(--brand-600);
+            text-transform: uppercase;
+            margin-bottom: 2px;
+        }
+
+        .flow-node.amber .flow-node-step { color: var(--amber-700); }
+        .flow-node.green .flow-node-step { color: var(--emerald-700); }
+
+        .flow-node-label {
+            font-size: 11px;
+            font-weight: 800;
+            color: var(--slate-900);
+            line-height: 1.25;
+        }
+
+        .flow-node-desc {
+            font-size: 9.8px;
+            color: var(--slate-500);
+            margin-top: 2px;
+            line-height: 1.25;
+        }
+
+        .flow-arrow {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            color: var(--brand-500);
+            font-size: 14px;
+            flex-shrink: 0;
+        }
+
+        /* Mini Feature Grid (2 columns or 4 columns) */
+        .mini-grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin: 10px 0;
+            break-inside: avoid;
+            page-break-inside: avoid;
+        }
+
+        .mini-grid-4 {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+            margin: 10px 0;
+            break-inside: avoid;
+            page-break-inside: avoid;
+        }
+
+        .mini-box {
+            border: 1px solid var(--slate-200);
+            border-radius: 12px;
+            padding: 10px 12px;
+            background: var(--slate-50);
+        }
+
+        .mini-box.amber {
+            background: var(--amber-50);
+            border-color: #fde68a;
+        }
+
+        .mini-box.blue {
+            background: var(--brand-50);
+            border-color: var(--brand-100);
+        }
+
+        .mini-box.green {
+            background: var(--emerald-50);
+            border-color: #a7f3d0;
+        }
+
+        .mini-box.red {
+            background: var(--rose-50);
+            border-color: #fecdd3;
+        }
+
+        .mini-box-title {
+            font-size: 11.5px;
+            font-weight: 800;
+            color: var(--slate-900);
+            margin-bottom: 3px;
+        }
+
+        .mini-box-text {
+            font-size: 11px;
+            color: var(--slate-600);
+            line-height: 1.45;
+        }
+
+        /* Scope Boundary Two-Column Comparison */
+        .scope-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+            margin: 12px 0 16px 0;
+            break-inside: avoid;
+            page-break-inside: avoid;
+        }
+
+        .scope-card {
+            border-radius: 14px;
+            padding: 14px 16px;
+            border: 1.5px solid;
+        }
+
+        .scope-card.auto {
+            background: var(--emerald-50);
+            border-color: #6ee7b7;
+        }
+
+        .scope-card.manual {
+            background: var(--amber-50);
+            border-color: #fcd34d;
+        }
+
+        .scope-card h4 {
+            font-size: 13px;
+            font-weight: 800;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .scope-card.auto h4 { color: var(--emerald-700); }
+        .scope-card.manual h4 { color: var(--amber-700); }
+
+        .scope-card ul {
+            padding-left: 16px;
+            font-size: 12px;
+            color: var(--slate-800);
+        }
+
+        .scope-card li {
+            margin-bottom: 5px;
+        }
+
+        /* Checklist Table Specific */
+        .checkbox-cell {
+            text-align: center;
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--brand-600);
+            width: 44px;
+        }
+
+        .notes-cell {
+            width: 24%;
+            color: var(--slate-400);
+            font-size: 11px;
+            font-style: italic;
+        }
+
+        .sign-box {
+            margin-top: 14px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+            border: 1.5px dashed var(--slate-300);
+            border-radius: 14px;
+            padding: 14px 16px;
+            background: var(--slate-50);
+            break-inside: avoid;
+            page-break-inside: avoid;
+            font-size: 12px;
+        }
+
+        /* FAQ Item */
+        .faq-item {
+            border: 1.5px solid var(--slate-200);
+            border-radius: 14px;
+            padding: 13px 16px;
+            margin-bottom: 10px;
+            background: #ffffff;
+            break-inside: avoid;
+            page-break-inside: avoid;
+        }
+
+        .faq-q {
+            font-size: 13px;
+            font-weight: 800;
+            color: var(--brand-900);
+            margin-bottom: 5px;
+            display: flex;
+            align-items: flex-start;
+            gap: 8px;
+        }
+
+        .faq-q-tag {
+            background: var(--amber-500);
+            color: #ffffff;
+            font-size: 10px;
+            font-weight: 800;
+            padding: 2px 7px;
+            border-radius: 6px;
+            flex-shrink: 0;
+            margin-top: 2px;
+        }
+
+        .faq-a {
+            font-size: 12.5px;
+            color: var(--slate-700);
+            padding-left: 30px;
+        }
+
+        /* Footer */
+        .doc-footer {
+            margin-top: 24px;
+            padding-top: 14px;
+            border-top: 2px solid var(--slate-200);
+            text-align: center;
+            font-size: 11.5px;
+            color: var(--slate-500);
+            break-inside: avoid;
+            page-break-inside: avoid;
+        }
+
+        /* Responsive Mobile / Tablet Adjustments */
+        @media (max-width: 720px) {
+            .document-wrapper {
+                margin: 0;
+                border-radius: 0;
+            }
+            .cover-page {
+                min-height: auto;
+                padding: 24px 18px;
+            }
+            .content-body {
+                padding: 20px 16px;
+            }
+            .cover-info-grid,
+            .toc-grid,
+            .cred-grid,
+            .scope-grid,
+            .mini-grid-2,
+            .mini-grid-4,
+            .sign-box,
+            .cover-team-list {
+                grid-template-columns: 1fr;
+            }
+            .flow-steps {
+                flex-direction: column;
+            }
+            .flow-arrow {
+                transform: rotate(90deg);
+                padding: 2px 0;
+            }
+            .menu-card-header {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+            .screen-nav-links {
+                display: none;
+            }
+        }
+
+        /* Print Settings for Clean A4 PDF Export */
+        @page {
+            size: A4;
+            margin: 16mm;
+        }
+
+        @media print {
+            body {
+                background: #ffffff;
+                font-size: 11.5px;
+                line-height: 1.5;
+            }
+            .no-print {
+                display: none !important;
+            }
+            .document-wrapper {
+                max-width: 100%;
+                margin: 0;
+                box-shadow: none;
+                border-radius: 0;
+            }
+            .cover-page {
+                min-height: 262mm;
+                padding: 6mm 4mm 4mm 4mm;
+                border-bottom: 5px solid var(--amber-500);
+            }
+            .content-body {
+                padding: 0;
+            }
+            .menu-card,
+            .callout,
+            .table-wrap,
+            .flow-box,
+            .faq-item,
+            .cred-grid,
+            .scope-grid,
+            .toc-card,
+            .sign-box,
+            .mini-grid-2,
+            .mini-grid-4 {
+                break-inside: avoid;
+                page-break-inside: avoid;
+            }
+            .chapter-header,
+            h3.sub-title {
+                break-after: avoid;
+                page-break-after: avoid;
+            }
+            table {
+                font-size: 10.8px;
+            }
+            thead {
+                display: table-header-group;
+            }
+            tr {
+                break-inside: avoid;
+                page-break-inside: avoid;
+            }
+        }
+    </style>
+</head>
+<body id="top">
+
+    <!-- Screen Navigation Bar (Automatically Hidden on Print) -->
+    <div class="screen-topbar no-print">
+        <div class="screen-topbar-brand">
+            <img src="../public/images/logo.png" alt="Logo Matahari Fotocopy">
+            <span>Panduan Sistem — Matahari Fotocopy</span>
+        </div>
+        <nav class="screen-nav-links">
+            <a href="#bagian-1">1. Pengenalan</a>
+            <a href="#bagian-2">2. Masuk &amp; Keluar</a>
+            <a href="#bagian-3">3. Portal Admin</a>
+            <a href="#bagian-4">4. Portal Pelanggan</a>
+            <a href="#bagian-5">5. Checklist UAT</a>
+            <a href="#bagian-6">6. FAQ</a>
+        </nav>
+    </div>
+
+    <!-- Floating Print & Top Buttons (Automatically Hidden on Print) -->
+    <div class="floating-actions no-print">
+        <a href="#top" class="btn-top-floating">↑ Ke Atas</a>
+        <button type="button" class="btn-print-floating" onclick="window.print()">
+            <span>🖨️</span>
+            <span>Cetak / Simpan sebagai PDF</span>
+        </button>
+    </div>
+
+    <div class="document-wrapper">
+
+        <!-- ============================================================== -->
+        <!-- HALAMAN SAMPUL (COVER PAGE)                                    -->
+        <!-- ============================================================== -->
+        <header class="cover-page">
+            <div class="cover-top-strip">
+                <span class="cover-badge">☀️ Dokumen Resmi Panduan Pengguna</span>
+                <span class="cover-version">Versi MVP V1 • Siap UAT</span>
+            </div>
+
+            <div class="cover-hero">
+                <div class="cover-logo-box">
+                    <img src="../public/images/logo.png" alt="Logo Matahari Fotocopy">
+                </div>
+                <div class="cover-kicker">Manual Guidebook Operasional Gerai</div>
+                <h1 class="cover-title">
+                    BUKU PANDUAN PENGGUNAAN SISTEM<br>
+                    <span>MATAHARI FOTOCOPY</span>
+                </h1>
+                <p class="cover-subtitle">
+                    Sistem Informasi Pemesanan, Antrean Online, Kasir Walk-in, Manajemen Stok &amp; Member — Matahari Fotocopy Bintaro (Versi MVP V1)
+                </p>
+
+                <div class="cover-pill-row">
+                    <span class="cover-pill">📋 Antrean Online &amp; ATK</span>
+                    <span class="cover-pill">🧾 Kasir Walk-in Cepat</span>
+                    <span class="cover-pill">📦 Pantau Stok &amp; Peringatan</span>
+                    <span class="cover-pill">⭐ Program Member &amp; Hadiah</span>
+                    <span class="cover-pill">📊 Laporan Omzet Otomatis</span>
+                </div>
+            </div>
+
+            <div>
+                <div class="cover-info-grid">
+                    <div class="cover-info-card highlight">
+                        <div class="cover-info-label">Ditujukan Kepada</div>
+                        <div class="cover-info-value">Bapak Feri Anto (Pemilik Gerai) &amp; Staf Kasir / Operator</div>
+                        <div class="cover-info-desc">
+                            <strong>Matahari Fotocopy Bintaro</strong><br>
+                            Jam Operasional Gerai: <strong>08.00 – 21.00 WIB</strong><br>
+                            Digunakan sebagai pegangan sebelum sesi Uji Coba (UAT) &amp; pengisian kuesioner kepuasan kemudahan sistem (SUS).
+                        </div>
+                    </div>
+
+                    <div class="cover-info-card">
+                        <div class="cover-info-label">Disusun Oleh</div>
+                        <div class="cover-info-value">Tim Capstone Project — S1 Sistem Informasi Telkom University</div>
+                        <ul class="cover-team-list">
+                            <li>• Muhammad Hanif Naufal</li>
+                            <li>• Annisa Yasmina Zahra</li>
+                            <li>• Aulia Rahmatika</li>
+                            <li>• Ruth Chaterine Anatasya L.</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="cover-footer">
+                    <span>Website Mandiri Matahari Fotocopy — Tanpa Potongan Komisi Pihak Ketiga</span>
+                    <span>Dokumen Panduan Operasional • A4</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- ============================================================== -->
+        <!-- ISI BUKU PANDUAN                                               -->
+        <!-- ============================================================== -->
+        <main class="content-body">
+
+            <!-- Peta Isi Panduan -->
+            <div class="toc-card">
+                <div class="toc-title">📑 Daftar Isi Panduan Cepat</div>
+                <div class="toc-grid">
+                    <a class="toc-item" href="#bagian-1">
+                        <span class="toc-num">1</span>
+                        <span>Pengenalan Sistem, Batasan Operasional &amp; Akun Uji Coba</span>
+                    </a>
+                    <a class="toc-item" href="#bagian-2">
+                        <span class="toc-num">2</span>
+                        <span>Panduan Masuk &amp; Keluar Sistem (Login Multi-Peran)</span>
+                    </a>
+                    <a class="toc-item" href="#bagian-3">
+                        <span class="toc-num">3</span>
+                        <span>Panduan Lengkap Portal Admin / Kasir (6 Menu + Notifikasi)</span>
+                    </a>
+                    <a class="toc-item" href="#bagian-4">
+                        <span class="toc-num">4</span>
+                        <span>Gambaran Singkat Portal Pelanggan (Pengalaman Pembeli)</span>
+                    </a>
+                    <a class="toc-item" href="#bagian-5">
+                        <span class="toc-num">5</span>
+                        <span>Checklist Uji Coba Mandiri 10 Menit (Sebelum Kuesioner SUS)</span>
+                    </a>
+                    <a class="toc-item" href="#bagian-6">
+                        <span class="toc-num">6</span>
+                        <span>Pertanyaan Umum (FAQ) &amp; Penanganan Kendala</span>
+                    </a>
+                </div>
+            </div>
+
+            <!-- ========================================================== -->
+            <!-- BAGIAN 1: PENGENALAN SISTEM & BATASAN OPERASIONAL          -->
+            <!-- ========================================================== -->
+            <section class="chapter" id="bagian-1">
+                <div class="chapter-header">
+                    <span class="chapter-badge">Bagian 1</span>
+                    <h2 class="chapter-title">Pengenalan Sistem &amp; Batasan Operasional</h2>
+                </div>
+
+                <div class="callout tip">
+                    <div class="callout-icon">📌</div>
+                    <div class="callout-body">
+                        <div class="callout-title">Penting Dibaca Sebelum Mulai Uji Coba!</div>
+                        <p>Bagian ini menjelaskan secara jujur apa saja pekerjaan yang sudah dikerjakan otomatis oleh sistem dan apa saja yang tetap dilakukan secara manual oleh pemilik atau kasir di gerai, agar Mas Feri memiliki gambaran yang tepat sebelum mencoba aplikasi.</p>
+                    </div>
+                </div>
+
+                <h3 class="sub-title">1.1 Gambaran Singkat Sistem Matahari Fotocopy</h3>
+                <p>
+                    Aplikasi web <strong>Matahari Fotocopy</strong> adalah website mandiri milik gerai sendiri — artinya seluruh pesanan dan penjualan langsung masuk ke gerai <strong>tanpa potongan komisi aplikasi pihak ketiga</strong>. Sistem ini dirancang untuk menggantikan pencatatan manual sehari-hari menjadi lebih rapi, cepat, dan mudah dipantau, dengan memisahkan dua ruang kerja:
+                </p>
+
+                <div class="mini-grid-2">
+                    <div class="mini-box amber">
+                        <div class="mini-box-title">🛡️ Portal Admin / Kasir (Ruang Kerja Gerai)</div>
+                        <div class="mini-box-text">
+                            Khusus untuk pemilik (Mas Feri) dan kasir/operator. Digunakan untuk menerima berkas pesanan online, mencatat transaksi langsung (walk-in), memantau stok kertas &amp; ATK, mengelola member/hadiah, serta melihat laporan omzet.
+                        </div>
+                    </div>
+                    <div class="mini-box blue">
+                        <div class="mini-box-title">🛒 Portal Pelanggan (Ruang Pesan Pembeli)</div>
+                        <div class="mini-box-text">
+                            Khusus untuk pelanggan (mahasiswa, karyawan, instansi, warga sekitar). Digunakan untuk mencari layanan/ATK, mengunggah berkas cetak dari HP/laptop, belanja ATK via keranjang, memantau status pesanan, dan melihat poin loyalitas.
+                        </div>
+                    </div>
+                </div>
+
+                <h3 class="sub-title">1.2 Apa yang Otomatis di Sistem vs. Tetap Manual di Toko</h3>
+                <p>
+                    Pada <strong>Versi Pertama (MVP V1)</strong> ini, sistem berfokus merapikan pencatatan, antrean, stok, dan rekap omzet. Berikut pembagian batas kerja antara sistem dan operator gerai:
+                </p>
+
+                <div class="scope-grid">
+                    <div class="scope-card auto">
+                        <h4>✅ Dikerjakan Otomatis oleh Sistem</h4>
+                        <ul>
+                            <li>Menerima unggahan berkas dokumen dari pelanggan secara online.</li>
+                            <li>Menolak otomatis berkas yang ukurannya melebihi <strong>20 MB</strong> atau format berbahaya/tidak didukung (hanya menerima PDF, DOC, DOCX, JPG, PNG).</li>
+                            <li>Menghitung jumlah halaman file <strong>PDF</strong> dan estimasi biaya cetak secara otomatis.</li>
+                            <li>Memberikan nomor nota dan nomor tiket antrean secara otomatis.</li>
+                            <li>Mencatat transaksi kasir walk-in dan memotong stok barang/kertas otomatis.</li>
+                            <li>Menampilkan peringatan merah jika stok bahan menipis/kritis, serta mengunci barang ATK yang stoknya habis (0) agar tidak bisa dibeli pelanggan.</li>
+                            <li>Menghitung poin &amp; kunjungan member otomatis, serta menghapus file pelanggan secara otomatis saat pesanan selesai demi menjaga privasi.</li>
+                            <li>Merekap grafik &amp; laporan omzet harian maupun rentang tanggal tertentu.</li>
+                        </ul>
+                    </div>
+
+                    <div class="scope-card manual">
+                        <h4>🤝 Tetap Dilakukan Manual oleh Operator / Pemilik</h4>
+                        <ul>
+                            <li><strong>Pengoperasian Mesin Cetak:</strong> Setelah menekan tombol <span class="ui-btn">⬇ Unduh</span>, operator tetap membuka file di komputer kasir dan mencetak fisik ke mesin fotokopi/printer secara manual.</li>
+                            <li><strong>Verifikasi Pembayaran Masuk:</strong> Kasir tetap memastikan mutasi QRIS / transfer sudah benar-benar masuk ke rekening/aplikasi gerai atau menerima uang tunai di loket.</li>
+                            <li><strong>Pemesanan Ulang ke Pemasok:</strong> Pemesanan stok bahan baku ke pemasok grosir (misal pemasok Ciputat/CV Sinar Abadi) tetap dilakukan manual via WhatsApp (sistem menyediakan tombol pintas pesan WA siap kirim).</li>
+                            <li><strong>Pengambilan Pesanan di Loket:</strong> Versi V1 ini berfokus pada pengambilan langsung di gerai (<em>pickup</em> di loket tanpa fitur kurir/antar gratis otomatis di dalam sistem).</li>
+                            <li><strong>Pengecekan Fisik Rak (Stok Opname):</strong> Menyesuaikan angka stok di sistem bila ada barang rusak, dipakai sendiri, atau selisih fisik.</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <h3 class="sub-title">1.3 Informasi Akses &amp; Akun Uji Coba (UAT)</h3>
+                <p>
+                    Untuk mencoba seluruh fitur sebagai pemilik/kasir maupun merasakan pengalaman sebagai pelanggan, silakan gunakan dua akun uji resmi berikut ini:
+                </p>
+
+                <div class="cred-grid">
+                    <div class="cred-card admin">
+                        <span class="cred-role">Portal Admin / Kasir</span>
+                        <div class="cred-row">
+                            <span>Tab yang Dipilih</span>
+                            <span class="ui-btn amber">Login Admin / Kasir</span>
+                        </div>
+                        <div class="cred-row">
+                            <span>Email</span>
+                            <span class="cred-code">admin@123</span>
+                        </div>
+                        <div class="cred-row">
+                            <span>Kata Sandi</span>
+                            <span class="cred-code">12345</span>
+                        </div>
+                        <div class="cred-row">
+                            <span>Nama Akun Uji</span>
+                            <strong>Admin Matahari (Uji)</strong>
+                        </div>
+                    </div>
+
+                    <div class="cred-card customer">
+                        <span class="cred-role">Portal Pelanggan</span>
+                        <div class="cred-row">
+                            <span>Tab yang Dipilih</span>
+                            <span class="ui-btn blue">Login User / Pelanggan</span>
+                        </div>
+                        <div class="cred-row">
+                            <span>Email</span>
+                            <span class="cred-code">user@321</span>
+                        </div>
+                        <div class="cred-row">
+                            <span>Kata Sandi</span>
+                            <span class="cred-code">12345</span>
+                        </div>
+                        <div class="cred-row">
+                            <span>Nama Akun Uji</span>
+                            <strong>Pelanggan Setia (Uji) • 250 Poin</strong>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ========================================================== -->
+            <!-- BAGIAN 2: PANDUAN MASUK & KELUAR SISTEM                    -->
+            <!-- ========================================================== -->
+            <section class="chapter" id="bagian-2">
+                <div class="chapter-header">
+                    <span class="chapter-badge">Bagian 2</span>
+                    <h2 class="chapter-title">Panduan Masuk &amp; Keluar Sistem (Login Multi-Peran)</h2>
+                </div>
+
+                <p>
+                    Halaman masuk (<em>Login</em>) Matahari Fotocopy menggunakan sistem <strong>dua jalur terpisah</strong> agar keamanan gerai tetap terjaga — pelanggan biasa tidak akan pernah bisa membuka halaman kasir atau melihat omzet gerai.
+                </p>
+
+                <div class="menu-card">
+                    <div class="menu-card-header">
+                        <div class="menu-card-title-group">
+                            <div class="menu-num blue">🔐</div>
+                            <div>
+                                <div class="menu-card-title">Langkah Masuk ke Sistem</div>
+                                <div class="menu-card-sub">Pastikan memilih tab jalur masuk yang sesuai dengan akun Anda</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <ol class="step-list">
+                        <li>
+                            <span class="step-badge">1</span>
+                            <div>Buka alamat website <strong>Matahari Fotocopy</strong> melalui browser (Chrome/Edge) di komputer kasir atau HP Anda.</div>
+                        </li>
+                        <li>
+                            <span class="step-badge">2</span>
+                            <div>
+                                Pada kotak login di sebelah kanan, pilih tab <strong>Pilih Jalur Masuk</strong>:
+                                <br>• Klik <span class="ui-btn blue">Login Admin / Kasir</span> jika ingin masuk sebagai pemilik/kasir (judul berubah menjadi <em>"Masuk ke Dashboard Admin / Kasir"</em>).
+                                <br>• Klik <span class="ui-btn">Login User / Pelanggan</span> jika ingin mencoba tampilan pelanggan.
+                            </div>
+                        </li>
+                        <li>
+                            <span class="step-badge">3</span>
+                            <div>Ketik <strong>Email</strong> (atau nomor HP terdaftar) dan <strong>Kata Sandi</strong> sesuai akun uji pada Bagian 1.3.</div>
+                        </li>
+                        <li>
+                            <span class="step-badge">4</span>
+                            <div>Jika ingin memastikan ketikan kata sandi sudah benar, klik <strong>ikon mata (👁️)</strong> di sebelah kanan kotak Kata Sandi untuk menampilkan huruf/angkanya.</div>
+                        </li>
+                        <li>
+                            <span class="step-badge">5</span>
+                            <div>Biarkan kotak <em>"Ingat saya di perangkat ini"</em> tercentang bila menggunakan komputer kasir pribadi, lalu klik tombol biru <span class="ui-btn blue">Masuk ke Dashboard Admin →</span> (atau <span class="ui-btn blue">Masuk ke Akun Pelanggan →</span>).</div>
+                        </li>
+                    </ol>
+
+                    <div class="callout info">
+                        <div class="callout-icon">🛡️</div>
+                        <div class="callout-body">
+                            <div class="callout-title">Perlindungan Salah Tab &amp; Pendaftaran Pelanggan</div>
+                            <p>Jika akun Admin tidak sengaja dimasukkan di tab Pelanggan (atau sebaliknya), sistem akan otomatis menampilkan peringatan dan meminta Anda berpindah ke tab yang tepat. Di tab Pelanggan juga tersedia tombol <span class="ui-btn blue">Daftar Akun Pelanggan Baru</span> (otomatis mendapat bonus 50 Poin), sedangkan akun kasir hanya dapat dibuat oleh pemilik/admin gerai.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="menu-card">
+                    <div class="menu-card-header">
+                        <div class="menu-card-title-group">
+                            <div class="menu-num">🚪</div>
+                            <div>
+                                <div class="menu-card-title">Langkah Keluar Sistem Secara Aman</div>
+                                <div class="menu-card-sub">Biasakan keluar saat berganti shift kasir atau selesai menggunakan perangkat bersama</div>
+                            </div>
+                        </div>
+                    </div>
+                    <ol class="step-list">
+                        <li>
+                            <span class="step-badge amber">1</span>
+                            <div><strong>Di Portal Admin / Kasir:</strong> Lihat panel menu berwarna biru di sisi kiri layar bagian paling bawah, lalu klik tombol <span class="ui-btn">Keluar Sistem</span>.</div>
+                        </li>
+                        <li>
+                            <span class="step-badge amber">2</span>
+                            <div><strong>Di Portal Pelanggan:</strong> Klik ikon pintu keluar di pojok kanan atas layar (di sebelah nama profil).</div>
+                        </li>
+                    </ol>
+                </div>
+            </section>
+
+            <!-- ========================================================== -->
+            <!-- BAGIAN 3: PANDUAN LENGKAP PORTAL ADMIN / KASIR             -->
+            <!-- ========================================================== -->
+            <section class="chapter page-break-before" id="bagian-3">
+                <div class="chapter-header">
+                    <span class="chapter-badge amber">Bagian 3 — Fokus Utama</span>
+                    <h2 class="chapter-title">Panduan Lengkap Portal Admin / Kasir</h2>
+                </div>
+
+                <p>
+                    Setelah masuk sebagai Admin/Kasir, di sisi kiri layar selalu tersedia <strong>6 Menu Utama</strong> (menu yang sedang dibuka akan menyala berwarna kuning/oranye): <strong>Dashboard</strong>, <strong>Pembelian Online</strong>, <strong>Kasir Walk-in</strong>, <strong>Manajemen Stok</strong>, <strong>Data Member</strong>, dan <strong>Laporan Omzet</strong>. Di pojok kanan atas selalu tersedia jam berjalan, <strong>Lonceng Notifikasi Terpusat</strong>, dan ikon profil petugas.
+                </p>
+
+                <!-- MENU 1: DASHBOARD -->
+                <div class="menu-card">
+                    <div class="menu-card-header">
+                        <div class="menu-card-title-group">
+                            <div class="menu-num">1</div>
+                            <div>
+                                <div class="menu-card-title">Menu Dashboard &amp; Lonceng Notifikasi Terpusat</div>
+                                <div class="menu-card-sub">Pusat pantauan kondisi gerai harian dalam satu layar</div>
+                            </div>
+                        </div>
+                        <span class="menu-sidebar-tag">Sidebar: Dashboard</span>
+                    </div>
+
+                    <p>Halaman <strong>Dashboard Operasional Gerai</strong> langsung terbuka begitu Anda login. Halaman ini menampilkan ringkasan gerai secara langsung tanpa perlu memuat ulang halaman:</p>
+
+                    <div class="mini-grid-4">
+                        <div class="mini-box blue">
+                            <div class="mini-box-title">📄 Pesanan Hari Ini</div>
+                            <div class="mini-box-text">Total nota hari ini lengkap dengan rincian jumlah yang <em>Selesai</em> dan masih <em>Proses</em>.</div>
+                        </div>
+                        <div class="mini-box amber">
+                            <div class="mini-box-title">💵 Pendapatan Shift</div>
+                            <div class="mini-box-text">Total omzet hari ini beserta garis progres terhadap target harian (Rp 1.500.000).</div>
+                        </div>
+                        <div class="mini-box blue">
+                            <div class="mini-box-title">⏱️ Antrean Aktif</div>
+                            <div class="mini-box-text">Jumlah pesanan yang belum selesai, perkiraan waktu tunggu, serta rincian Walk-In vs Online.</div>
+                        </div>
+                        <div class="mini-box red">
+                            <div class="mini-box-title">⚠️ Bahan Kritis</div>
+                            <div class="mini-box-text">Jumlah bahan baku yang menyentuh batas minimum beserta daftar item yang perlu segera dibeli ulang.</div>
+                        </div>
+                    </div>
+
+                    <ol class="step-list">
+                        <li>
+                            <span class="step-badge amber">1</span>
+                            <div><strong>Cek Spanduk Status Stok di Atas:</strong> Bila ada bahan menipis, muncul spanduk merah <em>"Peringatan Stok Kritis!"</em> beserta tombol cepat <span class="ui-btn red">Buka Menu Stok</span>. Bila semua aman, tampil spanduk hijau <em>"Status Inventaris Gerai Optimal"</em>.</div>
+                        </li>
+                        <li>
+                            <span class="step-badge amber">2</span>
+                            <div><strong>Pantau Grafik &amp; Pembayaran:</strong> Di bagian tengah terdapat grafik <strong>Tren Omzet 7 Hari Terakhir</strong>, diagram lingkaran <strong>Metode Pembayaran</strong> (QRIS Dinamis, Tunai Kasir, Transfer/EDC), serta kotak <strong>Konsumsi Bahan Hari Ini</strong> (Kertas HVS A4 &amp; Jilid).</div>
+                        </li>
+                        <li>
+                            <span class="step-badge amber">3</span>
+                            <div><strong>Cek Tabel Antrean Berjalan di Bawah:</strong> Lihat daftar pesanan prioritas teratas. Anda dapat menekan ikon mata untuk mengintip rincian pesanan, atau klik <span class="ui-btn amber">Kelola Semua Antrean →</span> untuk memprosesnya di menu Pembelian Online.</div>
+                        </li>
+                        <li>
+                            <span class="step-badge amber">4</span>
+                            <div><strong>Gunakan Ikon Lonceng Notifikasi Terpusat (🔔) di Pojok Kanan Atas:</strong> Titik merah pada lonceng menandakan ada aktivitas baru. Klik ikon lonceng untuk melihat 3 jenis pemberitahuan sekaligus: <strong>Pesanan Online Masuk</strong>, <strong>Peringatan Stok Menipis</strong>, dan <strong>Member Baru Bergabung</strong>. Klik salah satu item untuk langsung melompat ke halamannya, atau klik <span class="ui-btn amber">Tandai Semua Dibaca</span>.</div>
+                        </li>
+                    </ol>
+                </div>
+
+                <!-- MENU 2: PEMBELIAN ONLINE -->
+                <div class="menu-card">
+                    <div class="menu-card-header">
+                        <div class="menu-card-title-group">
+                            <div class="menu-num">2</div>
+                            <div>
+                                <div class="menu-card-title">Menu Pembelian Online (Antrean Printing &amp; Retail ATK)</div>
+                                <div class="menu-card-sub">Memisahkan pesanan cetak berkas dan pesanan belanja ATK agar kasir tidak tertukar</div>
+                            </div>
+                        </div>
+                        <span class="menu-sidebar-tag">Sidebar: Pembelian Online</span>
+                    </div>
+
+                    <p>Di bagian atas halaman ini terdapat kolom pencarian cepat (cari berdasarkan nomor antrean, nomor nota, atau nama pelanggan) dan <strong>2 Tab Utama</strong>:</p>
+
+                    <h3 class="sub-title" style="margin-top:10px;">A. Tab 1 — Pembelian Khusus Printing (Antrean Workshop)</h3>
+                    <p>Digunakan untuk memproses berkas dokumen yang diunggah pelanggan dari portal web. Tersedia 5 tombol penyaring status: <span class="ui-btn amber">Order Masuk</span>, <span class="ui-btn blue">Diterima</span>, <span class="ui-btn blue">Sedang Diproses</span>, <span class="ui-btn blue">Siap Diambil</span>, dan <span class="ui-btn green">Selesai</span>. Di kanan atas, Anda juga dapat beralih antara <span class="ui-btn">Tampilan Tabel</span> dan <span class="ui-btn">Papan Kanban</span> (tampilan 4 kolom kartu status) serta tombol <span class="ui-btn blue">Cetak</span> untuk mencetak daftar antrean.</p>
+
+                    <div class="flow-box">
+                        <div class="flow-title">Alur Kerja Operator untuk Pesanan Cetak Online</div>
+                        <div class="flow-steps">
+                            <div class="flow-node amber">
+                                <div class="flow-node-step">Tahap 1</div>
+                                <div class="flow-node-label">Order Masuk</div>
+                                <div class="flow-node-desc">Klik <strong>✓ Terima</strong> untuk konfirmasi</div>
+                            </div>
+                            <div class="flow-arrow">→</div>
+                            <div class="flow-node">
+                                <div class="flow-node-step">Tahap 2</div>
+                                <div class="flow-node-label">Diterima</div>
+                                <div class="flow-node-desc">Klik <strong>⬇ Unduh</strong> lalu klik <strong>⚙️ Proses</strong></div>
+                            </div>
+                            <div class="flow-arrow">→</div>
+                            <div class="flow-node">
+                                <div class="flow-node-step">Tahap 3</div>
+                                <div class="flow-node-label">Sedang Diproses</div>
+                                <div class="flow-node-desc">Cetak manual di mesin, lalu klik <strong>📦 Siap Diambil</strong></div>
+                            </div>
+                            <div class="flow-arrow">→</div>
+                            <div class="flow-node green">
+                                <div class="flow-node-step">Tahap 4</div>
+                                <div class="flow-node-label">Siap Diambil → Selesai</div>
+                                <div class="flow-node-desc">Serahkan hasil &amp; klik <strong>✓ Selesai</strong></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="callout success">
+                        <div class="callout-icon">🔒</div>
+                        <div class="callout-body">
+                            <div class="callout-title">Otomatisasi Stok &amp; Privasi Berkas Saat Pesanan Selesai</div>
+                            <p>Begitu kasir menekan tombol <span class="ui-btn green">✓ Selesai</span> (atau <em>Serahkan ke Pelanggan</em> di Papan Kanban), sistem otomatis <strong>memotong stok kertas</strong> sesuai jumlah halaman/rangkap yang dicetak dan <strong>menghapus berkas dokumen pelanggan secara otomatis</strong> dari penyimpanan demi menjaga kerahasiaan data pelanggan.</p>
+                        </div>
+                    </div>
+
+                    <h3 class="sub-title" style="margin-top:12px;">B. Tab 2 — Pembelian Khusus ATK (Alat Tulis Kantor)</h3>
+                    <ol class="step-list">
+                        <li>
+                            <span class="step-badge">1</span>
+                            <div>Klik tab <span class="ui-btn blue">2. Pembelian Khusus ATK (Alat Tulis Kantor)</span>. Angka di sebelah kanan tab menunjukkan jumlah pesanan ATK yang belum diambil.</div>
+                        </li>
+                        <li>
+                            <span class="step-badge">2</span>
+                            <div>Periksa kolom <strong>Daftar Item ATK &amp; Catatan</strong> lalu siapkan barang dari rak toko, serta cek kolom <strong>Pembayaran</strong> apakah sudah <em>✓ Lunas (QRIS/Transfer)</em> atau <em>Bayar di Kasir (Tunai)</em>.</div>
+                        </li>
+                        <li>
+                            <span class="step-badge">3</span>
+                            <div>Saat pelanggan datang menyebutkan nomor tiket/nota di loket (dan membayar tunai jika pilih Bayar di Kasir), serahkan barang lalu klik tombol hijau <span class="ui-btn green">✓ Barang Sudah Diambil</span> dan tekan <strong>OK</strong> pada konfirmasi. Status berubah menjadi <strong>✓ Transaksi Selesai</strong> dan lunas.</div>
+                        </li>
+                    </ol>
+                </div>
+
+                <!-- MENU 3: KASIR WALK-IN -->
+                <div class="menu-card">
+                    <div class="menu-card-header">
+                        <div class="menu-card-title-group">
+                            <div class="menu-num">3</div>
+                            <div>
+                                <div class="menu-card-title">Menu Kasir Walk-in (Transaksi Langsung di Toko)</div>
+                                <div class="menu-card-sub">Mencatat fotokopi, cetak cepat, jilid, dan penjualan ATK pelanggan yang datang langsung</div>
+                            </div>
+                        </div>
+                        <span class="menu-sidebar-tag">Sidebar: Kasir Walk-in</span>
+                    </div>
+
+                    <p>Layar dibagi menjadi dua sisi: <strong>Katalog Layanan &amp; Riwayat Hari Ini</strong> di sisi kiri, serta <strong>Nota Walk-in</strong> di sisi kanan.</p>
+
+                    <ol class="step-list">
+                        <li>
+                            <span class="step-badge amber">1</span>
+                            <div><strong>Cari &amp; Pilih Item:</strong> Gunakan pil kategori (<span class="ui-btn">Semua Item</span>, <span class="ui-btn">Fotokopi &amp; Print</span>, <span class="ui-btn">Alat Tulis &amp; Map</span>, <span class="ui-btn">Jilid &amp; Finishing</span>, <span class="ui-btn">Jasa &amp; Lainnya</span>) atau ketik nama barang di kolom <em>"Cari barang atau layanan ATK..."</em>. Klik kartu produk untuk langsung memasukkannya ke nota di sebelah kanan.</div>
+                        </li>
+                        <li>
+                            <span class="step-badge amber">2</span>
+                            <div><strong>Atur Jumlah Item pada Nota:</strong> Klik tombol <span class="ui-btn">-</span> atau <span class="ui-btn">+</span>, atau langsung ketik angka jumlah lembar/barang di kotak tengah (misalnya ketik <code>50</code> untuk 50 lembar fotokopi). Klik ikon tempat sampah (🗑️) bila ingin menghapus item.</div>
+                        </li>
+                        <li>
+                            <span class="step-badge amber">3</span>
+                            <div><strong>Pilih Data Pelanggan &amp; Diskon Member (Opsional):</strong> Secara standar nota tercatat sebagai <em>Pelanggan Umum (Non-Member)</em>. Jika pembeli adalah member atau ingin mencatat nama, klik tombol <span class="ui-btn">Ganti</span>, isi Nama &amp; Nomor WA, pilih status member (<em>Member Aktif</em> otomatis potongan Rp 2.500 atau <em>Member Premium</em> potongan Rp 5.000), lalu klik <span class="ui-btn amber">Terapkan ke Nota Ini</span>.</div>
+                        </li>
+                        <li>
+                            <span class="step-badge amber">4</span>
+                            <div><strong>Pilih Metode Pembayaran:</strong> Klik salah satu kotak di bawah total tagihan: <span class="ui-btn blue">QRIS</span>, <span class="ui-btn">Tunai</span>, atau <span class="ui-btn">Transfer</span>.</div>
+                        </li>
+                        <li>
+                            <span class="step-badge amber">5</span>
+                            <div><strong>Simpan Transaksi:</strong> Klik tombol oranye <span class="ui-btn amber">Selesaikan Transaksi (Enter)</span> (atau tekan tombol <code>Enter</code> di keyboard). Periksa rincian struk yang muncul di jendela konfirmasi, lalu klik <span class="ui-btn amber">Submit Transaksi (Enter)</span>. Setelah muncul pesan <em>"Data Transaksi Berhasil Disimpan!"</em>, klik <span class="ui-btn amber">OK / Transaksi Baru (Enter)</span>.</div>
+                        </li>
+                    </ol>
+
+                    <div class="callout info">
+                        <div class="callout-icon">⚡</div>
+                        <div class="callout-body">
+                            <div class="callout-title">Info Alur Walk-in Langsung Selesai (Tanpa Antrean Tambahan)</div>
+                            <p>Pada versi MVP V1 saat ini, transaksi di layar <strong>Kasir Walk-in</strong> langsung disimpan dengan status <strong>Selesai</strong>, otomatis masuk ke tabel <em>Transaksi Walk-In Kasir Hari Ini</em>, langsung menambah <strong>Omset</strong>, dan otomatis memotong <strong>Stok</strong> agar pelayanan loket berjalan super cepat. Untuk pesanan dokumen yang memerlukan tahapan pengerjaan di mesin, seluruh pesanan online pelanggan akan otomatis tercatat dan dipantau melalui menu <strong>Pembelian Online</strong>.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- MENU 4: MANAJEMEN STOK -->
+                <div class="menu-card">
+                    <div class="menu-card-header">
+                        <div class="menu-card-title-group">
+                            <div class="menu-num">4</div>
+                            <div>
+                                <div class="menu-card-title">Menu Manajemen Stok (Inventaris Bahan &amp; Stok Gerai)</div>
+                                <div class="menu-card-sub">Memantau kertas HVS, tinta/toner, perlengkapan jilid, dan barang ATK etalase</div>
+                            </div>
+                        </div>
+                        <span class="menu-sidebar-tag">Sidebar: Manajemen Stok</span>
+                    </div>
+
+                    <div class="mini-grid-4">
+                        <div class="mini-box green">
+                            <div class="mini-box-title">● Status Aman</div>
+                            <div class="mini-box-text">Jumlah stok berada cukup jauh di atas batas minimum yang ditentukan.</div>
+                        </div>
+                        <div class="mini-box amber">
+                            <div class="mini-box-title">● Status Menipis</div>
+                            <div class="mini-box-text">Stok mulai mendekati batas minimum — tanda siap-siap belanja ulang.</div>
+                        </div>
+                        <div class="mini-box red">
+                            <div class="mini-box-title">● Kritis / Habis</div>
+                            <div class="mini-box-text">Stok di bawah batas minimum atau 0. Spanduk merah muncul otomatis di atas halaman.</div>
+                        </div>
+                        <div class="mini-box blue">
+                            <div class="mini-box-title">🔗 Tersambung ke Web</div>
+                            <div class="mini-box-text">Barang ATK yang stoknya 0 otomatis terkunci <strong>"Stok Habis"</strong> di layar pelanggan.</div>
+                        </div>
+                    </div>
+
+                    <ol class="step-list">
+                        <li>
+                            <span class="step-badge amber">1</span>
+                            <div><strong>Menghubungi Pemasok Saat Kritis:</strong> Jika spanduk merah <em>"Peringatan Stok Kritis!"</em> muncul, klik tombol <span class="ui-btn red">Pesan ke Supplier</span>. Sistem akan langsung membuka jendela WhatsApp berisi teks pesanan bahan yang siap Anda kirim ke pemasok langganan.</div>
+                        </li>
+                        <li>
+                            <span class="step-badge amber">2</span>
+                            <div><strong>Mencatat Barang Belanjaan Masuk (Resmi dengan Surat Jalan):</strong> Klik tombol <span class="ui-btn amber">+ Catat Bahan Masuk</span> di kanan atas, isi Nomor Surat Jalan/Faktur, pilih nama barang, masukkan <strong>Jumlah Masuk</strong> &amp; nama supplier, lalu klik <span class="ui-btn amber">Simpan Penerimaan Bahan Masuk</span>.</div>
+                        </li>
+                        <li>
+                            <span class="step-badge amber">3</span>
+                            <div><strong>Tambah Stok Cepat di Tabel:</strong> Pada baris item tertentu di tabel, klik tombol kecil <span class="ui-btn amber">+ Stok</span>, ketik jumlah tambahan barang yang masuk, lalu tekan <strong>OK</strong>.</div>
+                        </li>
+                        <li>
+                            <span class="step-badge amber">4</span>
+                            <div><strong>Menambah Jenis Barang / Bahan Baru:</strong> Klik tombol <span class="ui-btn blue">+ Tambah Item Baru</span>, isi Kode Bahan, Kategori, Nama Bahan, Spesifikasi, unggah foto produk (opsional — akan langsung tampil di etalase Katalog ATK pelanggan), Jumlah Awal, Batas Minimum, dan Satuan, lalu klik <span class="ui-btn blue">Daftarkan Item ke Inventaris</span>.</div>
+                        </li>
+                        <li>
+                            <span class="step-badge amber">5</span>
+                            <div><strong>Melihat Riwayat Belanja Stok:</strong> Klik tab <span class="ui-btn">⏱️ Riwayat Mutasi Bahan</span> untuk langsung melompat ke kartu <em>Riwayat Bahan Masuk Terbaru</em> di bagian bawah halaman, atau gunakan dropdown Kategori/Status untuk menyaring tabel.</div>
+                        </li>
+                    </ol>
+                </div>
+
+                <!-- MENU 5: DATA MEMBER -->
+                <div class="menu-card">
+                    <div class="menu-card-header">
+                        <div class="menu-card-title-group">
+                            <div class="menu-num">5</div>
+                            <div>
+                                <div class="menu-card-title">Menu Data Member &amp; Program Hadiah Kunjungan</div>
+                                <div class="menu-card-sub">Menjaga pelanggan setia lewat catatan kunjungan, saldo poin, dan klaim hadiah instan</div>
+                            </div>
+                        </div>
+                        <span class="menu-sidebar-tag">Sidebar: Data Member</span>
+                    </div>
+
+                    <p>
+                        Setiap transaksi member otomatis tercatat <strong>1x Kunjungan</strong> dan mendapatkan <strong>Poin</strong> sesuai nominal belanja (<em>≤ Rp 10.000 = 1 Poin; &gt; Rp 10.000 = 2 Poin; &gt; Rp 20.000 = 3 Poin; &gt; Rp 30.000 = 4 Poin, dan seterusnya</em>). Berikut 4 tingkatan hadiah kunjungan di gerai:
+                    </p>
+
+                    <div class="mini-grid-4">
+                        <div class="mini-box">
+                            <div class="mini-box-title">Tier 1 • Pemula (3x)</div>
+                            <div class="mini-box-text">Gratis Jilid Lakban Mika atau 1 Map Folio Bening Dokumen.</div>
+                        </div>
+                        <div class="mini-box">
+                            <div class="mini-box-title">Tier 2 • Reguler (5x)</div>
+                            <div class="mini-box-text">Gratis 5 Halaman Warna atau Diskon 15% Cetak Poster/Stiker.</div>
+                        </div>
+                        <div class="mini-box amber">
+                            <div class="mini-box-title">⭐ Tier 3 • Emas (10x)</div>
+                            <div class="mini-box-text">Voucher Rp 25.000 + Pulpen atau Gratis Hardcover Skripsi 1 Eks.</div>
+                        </div>
+                        <div class="mini-box blue">
+                            <div class="mini-box-title">💎 Tier VIP (20x)</div>
+                            <div class="mini-box-text">Flashdisk Sandisk 32GB atau Saldo Nota Tunai Rp 50.000.</div>
+                        </div>
+                    </div>
+
+                    <ol class="step-list">
+                        <li>
+                            <span class="step-badge amber">1</span>
+                            <div><strong>Mendaftarkan Member Baru di Loket:</strong> Klik <span class="ui-btn amber">+ Daftarkan Member Baru</span> di kanan atas, isi Nama Lengkap, Nomor WA/HP, Kategori (Mahasiswa UPJ/STAN, Instansi/Dosen, atau Member Umum), catatan instansi, dan Bonus Poin Selamat Datang (standar 50 poin), lalu klik <span class="ui-btn amber">Simpan &amp; Aktifkan Member</span>.</div>
+                        </li>
+                        <li>
+                            <span class="step-badge amber">2</span>
+                            <div><strong>Mencari Data Member:</strong> Ketik nama pelanggan, nomor WA, atau ID Member (<code>MTH-...</code>) di kotak pencarian tabel lalu tekan <code>Enter</code> — atau gunakan kotak cepat <strong>Scan Member Card / QR WA</strong> di sisi kanan layar lalu klik tombol <span class="ui-btn">Cek</span>.</div>
+                        </li>
+                        <li>
+                            <span class="step-badge amber">3</span>
+                            <div><strong>Memverifikasi &amp; Menyerahkan Hadiah:</strong> Klik tab <span class="ui-btn amber">Siap Klaim</span> untuk melihat siapa saja yang sudah berhak menerima hadiah. Pada baris member tersebut, klik <span class="ui-btn amber">Klaim Hadiah</span> (atau <span class="ui-btn blue">Klaim VIP</span>), periksa nama hadiah di jendela verifikasi, lalu klik <span class="ui-btn amber">Konfirmasi Serahkan Hadiah ke Pelanggan</span>.</div>
+                        </li>
+                        <li>
+                            <span class="step-badge amber">4</span>
+                            <div><strong>Pantau Log &amp; Atur Masa Berlaku Poin:</strong> Setiap penyerahan hadiah otomatis tercatat di kotak <strong>Log Klaim Hadiah Hari Ini</strong> (sisi kanan). Untuk mengubah durasi masa aktif poin (standar 12 bulan), klik tombol <span class="ui-btn">Atur Program Hadiah</span> di kanan atas lalu klik <span class="ui-btn amber">Simpan Konfigurasi</span>.</div>
+                        </li>
+                    </ol>
+                </div>
+
+                <!-- MENU 6: LAPORAN OMZET -->
+                <div class="menu-card">
+                    <div class="menu-card-header">
+                        <div class="menu-card-title-group">
+                            <div class="menu-num">6</div>
+                            <div>
+                                <div class="menu-card-title">Menu Laporan Omzet &amp; Transaksi Terakhir Gerai</div>
+                                <div class="menu-card-sub">Rekap pendapatan otomatis tanpa menghitung nota kertas satu per satu</div>
+                            </div>
+                        </div>
+                        <span class="menu-sidebar-tag">Sidebar: Laporan Omzet</span>
+                    </div>
+
+                    <ol class="step-list">
+                        <li>
+                            <span class="step-badge amber">1</span>
+                            <div><strong>Pilih Periode Laporan:</strong> Pada kotak filter di bagian atas, klik filter cepat <span class="ui-btn amber">Semua Transaksi</span>, <span class="ui-btn">Hari Ini</span>, atau <span class="ui-btn">7 Hari Terakhir</span>. Untuk tanggal bebas, pilih tanggal awal <code>s/d</code> tanggal akhir lalu klik tombol hitam <span class="ui-btn">Terapkan</span> (klik <em>Reset</em> untuk kembali melihat semua).</div>
+                        </li>
+                        <li>
+                            <span class="step-badge amber">2</span>
+                            <div><strong>Baca Grafik &amp; Ringkasan:</strong> Di sisi kiri tampil grafik batang <strong>Tren Pendapatan 7 Hari</strong> lengkap dengan omzet &amp; jumlah pesanan per hari. Di sisi kanan tampil kartu <strong>TOTAL PESANAN</strong> (total rupiah &amp; rata-rata harian) dan <strong>TOTAL NOTA PESANAN</strong>.</div>
+                        </li>
+                        <li>
+                            <span class="step-badge amber">3</span>
+                            <div><strong>Unduh / Cetak Laporan:</strong>
+                                <br>• Klik <span class="ui-btn green">Ekspor Laporan Excel (.xlsx)</span> di kanan atas untuk mengunduh daftar rincian nota yang dapat dibuka langsung di Microsoft Excel.
+                                <br>• Klik <span class="ui-btn amber">Unduh Rekap PDF</span> untuk membuka layar cetak browser lalu simpan sebagai PDF atau cetak ke kertas.
+                            </div>
+                        </li>
+                        <li>
+                            <span class="step-badge amber">4</span>
+                            <div><strong>Buka Daftar Transaksi Lengkap:</strong> Gulir ke tabel <em>Transaksi Terakhir Gerai</em> di bawah lalu klik tautan <span class="ui-btn amber">Lihat Semua →</span>. Di halaman ini Anda bisa mencari nomor nota tertentu, menyaring khusus <span class="ui-btn green">Kasir Walk-In</span> vs <span class="ui-btn blue">Pembelian Online</span>, menyaring rentang tanggal, serta mengunduh lewat tombol <span class="ui-btn amber">Ekspor Data (.csv)</span>.</div>
+                        </li>
+                    </ol>
+                </div>
+            </section>
+
+            <!-- ========================================================== -->
+            <!-- BAGIAN 4: GAMBARAN SINGKAT PORTAL PELANGGAN                -->
+            <!-- ========================================================== -->
+            <section class="chapter page-break-before" id="bagian-4">
+                <div class="chapter-header">
+                    <span class="chapter-badge">Bagian 4</span>
+                    <h2 class="chapter-title">Gambaran Singkat Portal Pelanggan</h2>
+                </div>
+
+                <p>
+                    Pemilik dan kasir perlu memahami alur belanja di sisi pelanggan agar mudah membantu bila ada pembeli yang bertanya cara pesan online. Berikut 5 alur utama di <strong>Portal Pelanggan</strong>:
+                </p>
+
+                <div class="menu-card">
+                    <div class="menu-card-header">
+                        <div class="menu-card-title-group">
+                            <div class="menu-num blue">1</div>
+                            <div>
+                                <div class="menu-card-title">Navigasi Halaman &amp; Kolom Pencarian Produk (Search Bar)</div>
+                                <div class="menu-card-sub">Pelanggan cepat menemukan jasa cetak maupun barang ATK</div>
+                            </div>
+                        </div>
+                    </div>
+                    <p style="margin-bottom:0;">
+                        Menu atas pelanggan terdiri dari 5 bagian: <strong>Home</strong>, <strong>Digital Printing</strong>, <strong>Katalog ATK</strong>, <strong>Promo &amp; Paket</strong>, dan <strong>Pesanan Saya</strong>. Di tengah halaman tersedia kotak pencarian besar (<em>"Cari layanan cetak, jilid, kertas, pulpen, ordner, atau perlengkapan ATK..."</em>) yang langsung menyaring daftar produk saat pelanggan mengetik kata kunci. Jika tidak cocok, muncul pesan pemberitahuan dengan tombol <span class="ui-btn blue">Reset Pencarian</span>.
+                    </p>
+                </div>
+
+                <div class="menu-card">
+                    <div class="menu-card-header">
+                        <div class="menu-card-title-group">
+                            <div class="menu-num blue">2</div>
+                            <div>
+                                <div class="menu-card-title">Pesan Cetak Online (Kirim Berkas &amp; Buat Pesanan)</div>
+                                <div class="menu-card-sub">Unggah dokumen dari HP/laptop, harga langsung terhitung transparan</div>
+                            </div>
+                        </div>
+                    </div>
+                    <ol class="step-list">
+                        <li>
+                            <span class="step-badge">1</span>
+                            <div>Pelanggan menekan tombol <span class="ui-btn blue">Mulai Pesan Cetak</span> (atau <span class="ui-btn blue">Custom &amp; Order →</span> pada produk cetak pilihan) untuk membuka formulir <strong>Kirim Berkas &amp; Buat Pesanan</strong>.</div>
+                        </li>
+                        <li>
+                            <span class="step-badge">2</span>
+                            <div>Pelanggan mengisi <em>Judul Dokumen</em>, memilih <em>Produk Layanan</em>, lalu mengunggah dokumen pada kotak unggah berkas.</div>
+                        </li>
+                        <li>
+                            <span class="step-badge">3</span>
+                            <div><strong>Validasi Keamanan &amp; Hitung Halaman Otomatis:</strong> Sistem hanya menerima format <strong>PDF, DOC, DOCX, JPG, dan PNG</strong> maksimal <strong>20 MB</strong>. Jika pelanggan mengunggah file terlarang (misal <code>.exe</code>) atau file di atas 20 MB, sistem otomatis menolak dan menampilkan <strong>kotak peringatan merah</strong>. Khusus file <strong>PDF</strong>, sistem otomatis membaca jumlah halaman dan langsung menghitung <strong>Estimasi Biaya</strong> dengan rumus transparan: <code>Halaman × Tarif × Rangkap</code>.</div>
+                        </li>
+                        <li>
+                            <span class="step-badge">4</span>
+                            <div>Pelanggan mengisi spesifikasi kertas/jilid, memilih pembayaran (<strong>QRIS Dinamis</strong> atau <strong>Transfer Bank</strong>), lalu klik <span class="ui-btn blue">Kirim Pesanan Sekarang →</span>. Pesanan langsung muncul di menu <strong>Pembelian Online</strong> (Tab Printing) milik kasir.</div>
+                        </li>
+                    </ol>
+                </div>
+
+                <div class="menu-card">
+                    <div class="menu-card-header">
+                        <div class="menu-card-title-group">
+                            <div class="menu-num blue">3</div>
+                            <div>
+                                <div class="menu-card-title">Belanja ATK via Keranjang (Keranjang Belanja ATK)</div>
+                                <div class="menu-card-sub">Stok terhubung langsung dengan menu Manajemen Stok di layar Admin</div>
+                            </div>
+                        </div>
+                    </div>
+                    <ol class="step-list">
+                        <li>
+                            <span class="step-badge">1</span>
+                            <div>Pada bagian <strong>Katalog ATK</strong>, pelanggan dapat menyaring berdasarkan kategori (<em>Kertas &amp; Amplop, Alat Tulis &amp; Koreksi, Ordner &amp; Filing, Perlengkapan Packing &amp; Jilid</em>).</div>
+                        </li>
+                        <li>
+                            <span class="step-badge">2</span>
+                            <div><strong>Pengaman Stok Kosong:</strong> Barang ATK yang stoknya <code>0</code> di gerai otomatis tampil redup dan terkunci dengan label merah <span class="ui-btn red">Stok Habis</span> sehingga pelanggan tidak bisa membelinya.</div>
+                        </li>
+                        <li>
+                            <span class="step-badge">3</span>
+                            <div>Untuk barang yang tersedia, pelanggan klik <span class="ui-btn blue">+ Keranjang</span> atau <span class="ui-btn">Beli</span>, lalu membuka tombol melayang <strong>🛒 Keranjang ATK</strong> di pojok kanan bawah.</div>
+                        </li>
+                        <li>
+                            <span class="step-badge">4</span>
+                            <div>Di dalam <strong>Keranjang Belanja ATK</strong>, pelanggan mengatur jumlah barang, mengisi catatan (opsional), memilih pembayaran (<span class="ui-btn blue">QRIS</span>, <span class="ui-btn">Transfer</span>, atau <span class="ui-btn">Bayar di Kasir</span> saat ambil), lalu klik <span class="ui-btn blue">Pesan &amp; Checkout ATK Sekarang</span>. Pelanggan langsung menerima nomor nota &amp; tiket untuk ditunjukkan di loket kasir.</div>
+                        </li>
+                    </ol>
+                </div>
+
+                <div class="mini-grid-2">
+                    <div class="mini-box blue">
+                        <div class="mini-box-title">4. Lacak Pesanan (Pesanan Saya — Live Tracking)</div>
+                        <div class="mini-box-text">
+                            Pelanggan melihat nomor nota, nomor tiket antrean, dan garis progres 3 tahap: <strong>1. Diterima → 2. Diproses → 3. Selesai</strong>. Tersedia tombol <span class="ui-btn">Perbarui Status</span> dan tombol hijau <span class="ui-btn green">Tanya Kasir WA</span> yang otomatis menyertakan nomor nota pelanggan.
+                        </div>
+                    </div>
+                    <div class="mini-box amber">
+                        <div class="mini-box-title">5. Cek Saldo Poin Loyalitas</div>
+                        <div class="mini-box-text">
+                            Pelanggan cukup mengklik lencana bintang kuning <span class="ui-btn amber">⭐ X Poin</span> di pojok kanan atas layar (atau tombol <em>Daftar Member &amp; Klaim Poin</em>) untuk melihat saldo poin aktif yang dapat ditukarkan hadiah/diskon di kasir gerai.
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ========================================================== -->
+            <!-- BAGIAN 5: CHECKLIST UJI COBA MANDIRI (UAT 10 MENIT)        -->
+            <!-- ========================================================== -->
+            <section class="chapter page-break-before" id="bagian-5">
+                <div class="chapter-header">
+                    <span class="chapter-badge amber">Bagian 5</span>
+                    <h2 class="chapter-title">Panduan Skenario Uji Coba Mandiri (Checklist UAT 10 Menit)</h2>
+                </div>
+
+                <p>
+                    Sebelum mengisi formulir kuesioner <strong>SUS (System Usability Scale)</strong>, silakan Mas Feri mencoba <strong>8 skenario singkat</strong> di bawah ini secara berurutan (estimasi waktu ±10 menit). Beri tanda centang (✓) pada kotak yang sudah dicoba dan tuliskan catatan jika ada hal yang dirasa kurang jelas atau perlu diperbaiki.
+                </p>
+
+                <div class="table-wrap">
+                    <table>
+                        <thead class="amber-head">
+                            <tr>
+                                <th style="width:36px; text-align:center;">No</th>
+                                <th style="width:44px; text-align:center;">Cek</th>
+                                <th style="width:36%;">Skenario Uji Coba</th>
+                                <th>Langkah Singkat &amp; Hasil yang Diharapkan</th>
+                                <th style="width:22%;">Catatan / Masukan</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td style="text-align:center; font-weight:800;">1</td>
+                                <td class="checkbox-cell">☐</td>
+                                <td><strong>Masuk sebagai Admin &amp; Cek Dashboard + Notifikasi</strong></td>
+                                <td>Pilih tab <strong>Login Admin / Kasir</strong>, masuk dengan <code>admin@123</code> / <code>12345</code>. Pastikan 4 kartu ringkasan tampil rapi, lalu klik ikon <strong>Lonceng Notifikasi (🔔)</strong> di pojok kanan atas.</td>
+                                <td class="notes-cell">&nbsp;</td>
+                            </tr>
+                            <tr>
+                                <td style="text-align:center; font-weight:800;">2</td>
+                                <td class="checkbox-cell">☐</td>
+                                <td><strong>Simulasi Pelanggan: Cari Produk, Unggah PDF &amp; Belanja ATK</strong></td>
+                                <td>Keluar lalu login tab <strong>Login User / Pelanggan</strong> (<code>user@321</code> / <code>12345</code>). Coba ketik di <em>Search Bar</em>, unggah 1 file PDF valid di <em>Mulai Pesan Cetak</em> (cek jumlah halaman &amp; harga otomatis), lalu masukkan 1 barang ATK ke <em>Keranjang ATK</em> dan lakukan <em>Checkout</em>.</td>
+                                <td class="notes-cell">&nbsp;</td>
+                            </tr>
+                            <tr>
+                                <td style="text-align:center; font-weight:800;">3</td>
+                                <td class="checkbox-cell">☐</td>
+                                <td><strong>Proses Pesanan Online (Printing &amp; ATK) di Layar Admin</strong></td>
+                                <td>Login kembali sebagai Admin → buka menu <strong>Pembelian Online</strong>. Pada Tab Printing, klik <strong>Terima → Unduh → Proses → Siap Diambil → Selesai</strong>. Lalu pindah ke Tab ATK dan klik tombol hijau <strong>Barang Sudah Diambil</strong>.</td>
+                                <td class="notes-cell">&nbsp;</td>
+                            </tr>
+                            <tr>
+                                <td style="text-align:center; font-weight:800;">4</td>
+                                <td class="checkbox-cell">☐</td>
+                                <td><strong>Buat 1 Transaksi di Menu Kasir Walk-in</strong></td>
+                                <td>Buka <strong>Kasir Walk-in</strong>, klik 1–2 item layanan/ATK, ubah jumlah item, pilih metode bayar (QRIS/Tunai/Transfer), lalu klik <strong>Selesaikan Transaksi (Enter) → Submit</strong>. Cek apakah nota langsung muncul di tabel bawah.</td>
+                                <td class="notes-cell">&nbsp;</td>
+                            </tr>
+                            <tr>
+                                <td style="text-align:center; font-weight:800;">5</td>
+                                <td class="checkbox-cell">☐</td>
+                                <td><strong>Cek Peringatan &amp; Tambah Stok di Manajemen Stok</strong></td>
+                                <td>Buka <strong>Manajemen Stok</strong>. Tinjau status stok (Aman/Menipis/Kritis) dan coba tambah stok masuk melalui tombol <strong>+ Catat Bahan Masuk</strong> atau <strong>+ Stok</strong>.</td>
+                                <td class="notes-cell">&nbsp;</td>
+                            </tr>
+                            <tr>
+                                <td style="text-align:center; font-weight:800;">6</td>
+                                <td class="checkbox-cell">☐</td>
+                                <td><strong>Cari Member &amp; Tinjau Hadiah di Data Member</strong></td>
+                                <td>Buka <strong>Data Member</strong>. Coba cari member uji lewat kolom pencarian atau kotak <em>Scan Member Card / QR WA</em>, lalu lihat tab <strong>Siap Klaim</strong> dan daftar tingkatan hadiah.</td>
+                                <td class="notes-cell">&nbsp;</td>
+                            </tr>
+                            <tr>
+                                <td style="text-align:center; font-weight:800;">7</td>
+                                <td class="checkbox-cell">☐</td>
+                                <td><strong>Cek Rekap &amp; Ekspor di Menu Laporan Omzet</strong></td>
+                                <td>Buka <strong>Laporan Omzet</strong>. Pastikan transaksi dari langkah 3 &amp; 4 sudah masuk ke grafik dan tabel, lalu coba klik <strong>Ekspor Laporan Excel (.xlsx)</strong> atau <strong>Unduh Rekap PDF</strong>.</td>
+                                <td class="notes-cell">&nbsp;</td>
+                            </tr>
+                            <tr>
+                                <td style="text-align:center; font-weight:800;">8</td>
+                                <td class="checkbox-cell">☐</td>
+                                <td><strong>Pengisian Kuesioner Kepuasan Kemudahan (SUS)</strong></td>
+                                <td>Setelah mencoba 7 langkah di atas, silakan isi <strong>10 pertanyaan Kuesioner SUS</strong> secara jujur sesuai pengalaman nyata Anda menggunakan sistem ini.</td>
+                                <td class="notes-cell">&nbsp;</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="sign-box">
+                    <div>
+                        <strong>Nama Penguji (Pemilik / Kasir):</strong><br><br>
+                        ___________________________________________
+                    </div>
+                    <div>
+                        <strong>Tanggal Uji Coba &amp; Paraf:</strong><br><br>
+                        Tanggal: ____ / ____ / 2026 &nbsp;&nbsp;&nbsp; Paraf: ___________
+                    </div>
+                </div>
+            </section>
+
+            <!-- ========================================================== -->
+            <!-- BAGIAN 6: FAQ SINGKAT & BANTUAN KENDALA                    -->
+            <!-- ========================================================== -->
+            <section class="chapter" id="bagian-6">
+                <div class="chapter-header">
+                    <span class="chapter-badge">Bagian 6</span>
+                    <h2 class="chapter-title">FAQ Singkat &amp; Bantuan Kendala (Troubleshooting)</h2>
+                </div>
+
+                <div class="faq-item">
+                    <div class="faq-q">
+                        <span class="faq-q-tag">Tanya 1</span>
+                        <span>Bagaimana jika koneksi internet toko tiba-tiba lambat atau terputus sesaat?</span>
+                    </div>
+                    <div class="faq-a">
+                        Tenang — data transaksi yang sudah tersimpan aman dan tidak akan hilang. Saat internet kembali tersambung, cukup tekan tombol muat ulang halaman (<code>F5</code> atau tombol <em>Refresh</em> di browser) untuk menampilkan data terbaru. Selama internet padam, kasir tetap dapat melayani pelanggan dan mencatat nota manual sementara, lalu menginputnya ke menu <strong>Kasir Walk-in</strong> begitu koneksi pulih.
+                    </div>
+                </div>
+
+                <div class="faq-item">
+                    <div class="faq-q">
+                        <span class="faq-q-tag">Tanya 2</span>
+                        <span>Bagaimana jika pelanggan mengeluh gagal mengunggah berkas (file rusak, format salah, atau terlalu besar)?</span>
+                    </div>
+                    <div class="faq-a">
+                        Sistem memang membatasi ukuran maksimal <strong>20 MB</strong> dan hanya mengizinkan format <strong>PDF, DOC, DOCX, JPG, atau PNG</strong> demi keamanan komputer gerai dari virus. Sarankan pelanggan untuk menyimpan dokumen ke format <strong>PDF</strong> atau memperkecil ukuran gambarnya terlebih dahulu. Jika dokumen berukuran sangat besar (misalnya desain spanduk ratusan MB), pelanggan dapat tetap mengirimkannya langsung ke WhatsApp gerai atau membawa flashdisk ke loket.
+                    </div>
+                </div>
+
+                <div class="faq-item">
+                    <div class="faq-q">
+                        <span class="faq-q-tag">Tanya 3</span>
+                        <span>Bagaimana jika jumlah stok di layar web berbeda dengan jumlah fisik barang di rak toko?</span>
+                    </div>
+                    <div class="faq-a">
+                        Perbedaan bisa terjadi jika ada kertas rusak/macet di mesin atau pemakaian internal. Cukup buka menu <strong>Manajemen Stok</strong>, lalu gunakan tombol <span class="ui-btn amber">+ Catat Bahan Masuk</span> atau <span class="ui-btn amber">+ Stok</span> saat menambah barang baru, atau koordinasikan penyesuaian stok berkala di akhir pekan (<em>stok opname</em>) agar tampilan etalase web selalu selaras dengan rak fisik.
+                    </div>
+                </div>
+
+                <div class="faq-item">
+                    <div class="faq-q">
+                        <span class="faq-q-tag">Tanya 4</span>
+                        <span>Bagaimana jika kasir lupa menekan tombol "Barang Sudah Diambil" (ATK) atau tombol "Selesai" (Cetak)?</span>
+                    </div>
+                    <div class="faq-a">
+                        Anda tetap bisa menekannya kapan saja begitu ingat! Cukup buka menu <strong>Pembelian Online</strong>, cari nomor nota atau nama pelanggan pada kotak pencarian atas, lalu klik tombol <span class="ui-btn green">✓ Barang Sudah Diambil</span> (di Tab ATK) atau lanjutkan tombol status hingga <span class="ui-btn green">✓ Selesai</span> (di Tab Printing). Setelah diklik, status di layar pelanggan langsung berubah menjadi selesai, stok kertas dipotong, dan file pelanggan dibersihkan otomatis.
+                    </div>
+                </div>
+
+                <div class="faq-item">
+                    <div class="faq-q">
+                        <span class="faq-q-tag">Tanya 5</span>
+                        <span>Ke mana harus menghubungi jika menemukan kendala teknis atau punya masukan perbaikan?</span>
+                    </div>
+                    <div class="faq-a">
+                        Silakan langsung menghubungi <strong>Tim Pendamping Capstone Project S1 Sistem Informasi Telkom University</strong> melalui grup WhatsApp koordinasi Matahari Fotocopy (atau sampaikan langsung saat sesi pendampingan UAT di gerai Bintaro). Sertakan foto layar (<em>screenshot</em>) kendala bila ada agar tim bisa menanganinya dengan cepat.
+                    </div>
+                </div>
+
+                <div class="doc-footer">
+                    <strong>Matahari Fotocopy Bintaro</strong> — Buku Panduan Penggunaan Sistem (Manual Guidebook MVP V1)<br>
+                    Disusun oleh Tim Capstone Project S1 Sistem Informasi Telkom University • Muhammad Hanif Naufal, Annisa Yasmina Zahra, Aulia Rahmatika, Ruth Chaterine Anatasya Lumbantobing
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+</body>
+</html>

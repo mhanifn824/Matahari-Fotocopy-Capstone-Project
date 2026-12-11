@@ -369,7 +369,7 @@ class CustomerAtkCartTest extends TestCase
         // Before handover: customer sees 'Siap Diambil' informative message for Retail ATK
         $custBeforeResponse = $this->actingAs($this->customer)->get(route('customer.home'));
         $custBeforeResponse->assertStatus(200);
-        $custBeforeResponse->assertSee('Barang ATK Anda telah disiapkan oleh kasir. Silakan sebutkan Nomor Nota / Tiket di loket kasir gerai Bintaro Sektor 7 untuk mengambil barang.');
+        $custBeforeResponse->assertSee('Barang ATK Anda telah disiapkan oleh kasir. Silakan sebutkan Nomor Nota / Tiket di loket kasir toko Bintaro Sektor 7 untuk mengambil barang.');
 
         $response = $this->actingAs($this->admin)->post(route('admin.antrean.action', $antreanAtk), [
             'action' => 'serahkan',
