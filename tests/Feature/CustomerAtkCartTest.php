@@ -366,9 +366,15 @@ class CustomerAtkCartTest extends TestCase
             'estimasi_waktu' => 5,
         ]);
 
-        // Before handover: customer sees 'Siap Diambil' informative message for Retail ATK
+        // Before handover: customer sees Step 2/3, unpaid cash status, and NOT 'Pesanan Selesai & Siap Diambil di Loket!'
         $custBeforeResponse = $this->actingAs($this->customer)->get(route('customer.home'));
         $custBeforeResponse->assertStatus(200);
+        $custBeforeResponse->assertSee('Progres Pesanan ATK');
+        $custBeforeResponse->assertSee('Tahap 2 dari 3');
+        $custBeforeResponse->assertSee('Bayar &amp; Ambil di Loket', false);
+        $custBeforeResponse->assertSee('Belum Lunas');
+        $custBeforeResponse->assertSee('Menunggu Pembayaran &amp; Pengambilan di Loket', false);
+        $custBeforeResponse->assertDontSee('Pesanan Selesai &amp; Siap Diambil di Loket!', false);
         $custBeforeResponse->assertSee('Barang ATK Anda telah disiapkan oleh kasir. Silakan sebutkan Nomor Nota / Tiket di loket kasir toko Bintaro Sektor 7 untuk mengambil barang.');
 
         $response = $this->actingAs($this->admin)->post(route('admin.antrean.action', $antreanAtk), [
@@ -387,13 +393,98 @@ class CustomerAtkCartTest extends TestCase
         $this->assertEquals('selesai', $pesananAtk->status_pesanan);
         $this->assertGreaterThan(50, $this->pelanggan->fresh()->saldo_poin);
 
-        // After handover: admin table displays completed badge and customer sees 'Selesai' message for Retail ATK
+        // After handover: admin table displays completed badge and customer sees Step 3/3 'Selesai' message for Retail ATK
         $adminAfterResponse = $this->actingAs($this->admin)->get(route('admin.antrean.index'));
         $adminAfterResponse->assertStatus(200);
         $adminAfterResponse->assertSee('✓ Transaksi Selesai');
 
         $custAfterResponse = $this->actingAs($this->customer)->get(route('customer.home'));
         $custAfterResponse->assertStatus(200);
+        $custAfterResponse->assertSee('Tahap 3 dari 3');
+        $custAfterResponse->assertSee('Pesanan ATK Selesai &amp; Sudah Diambil!', false);
+        $custAfterResponse->assertSee('Lunas');
         $custAfterResponse->assertSee('Pesanan ATK telah selesai diambil di loket kasir. Terima kasih telah berbelanja di Matahari Fotocopy!');
+    }
+
+    public function test_unpaid_cash_atk_order_is_excluded_from_revenue_reports_until_handover(): void
+    {
+        // 1. Pelanggan checkout keranjang ATK sebesar Rp 45.000 dengan metode Bayar di Kasir (tunai)
+        $checkoutRes = $this->actingAs($this->customer)->postJson(route('customer.cart.checkout'), [
+            'items' => [
+                [
+                    'stok_id' => $this->stokKertas->stok_id,
+                    'nama_item' => $this->stokKertas->nama_bahan,
+                    'kuantitas' => 1,
+                    'harga_satuan' => 45000,
+                    'sub_total' => 45000,
+                ],
+            ],
+            'total_harga' => 45000,
+            'metode_pembayaran' => 'tunai',
+            'catatan' => 'Bayar tunai saat ambil di loket',
+        ]);
+
+        $checkoutRes->assertStatus(200);
+        $pesanan = Pesanan::findOrFail($checkoutRes->json('pesanan_id'));
+        $antrean = AntreanMesin::where('pesanan_id', $pesanan->pesanan_id)->firstOrFail();
+        $nomorNota = $pesanan->nomor_nota;
+
+        $this->assertSame('belum_lunas', $antrean->status_pembayaran);
+
+        // 2. Sebelum diserahkan: seluruh laporan pendapatan & dashboard belum mengakui Rp 45.000 maupun nota tersebut
+        $laporanBefore = $this->actingAs($this->admin)->get(route('admin.laporan.index'));
+        $laporanBefore->assertStatus(200);
+        $laporanBefore->assertViewHas('totalPesananOmzet', 0.0);
+        $laporanBefore->assertDontSee($nomorNota);
+        $laporanBefore->assertDontSee('Rp 45.000');
+
+        $transaksiBefore = $this->actingAs($this->admin)->get(route('admin.laporan.transaksi'));
+        $transaksiBefore->assertStatus(200);
+        $transaksiBefore->assertViewHas('totalOmzet', 0.0);
+        $transaksiBefore->assertDontSee($nomorNota);
+        $transaksiBefore->assertDontSee('Rp 45.000');
+
+        $exportBefore = $this->actingAs($this->admin)->get(route('admin.laporan.export'));
+        $exportBefore->assertStatus(200);
+        $csvBefore = $exportBefore->streamedContent();
+        $this->assertStringNotContainsString($nomorNota, $csvBefore);
+        $this->assertStringNotContainsString('45000', $csvBefore);
+
+        $dashboardBefore = $this->actingAs($this->admin)->getJson(route('admin.dashboard.live-data'));
+        $dashboardBefore->assertStatus(200);
+        $this->assertEquals(0, (float) $dashboardBefore->json('stats.pendapatan_shift'));
+        $this->assertEquals(0, (float) $dashboardBefore->json('stats.pembayaran.tunai'));
+
+        // 3. Admin mengklik "Barang Sudah Diambil" (action = serahkan) -> status_pembayaran = lunas
+        $handoverRes = $this->actingAs($this->admin)->postJson(route('admin.antrean.action', $antrean), [
+            'action' => 'serahkan',
+        ]);
+        $handoverRes->assertStatus(200);
+        $this->assertSame('lunas', $antrean->fresh()->status_pembayaran);
+        $this->assertSame('selesai', $pesanan->fresh()->status_pesanan);
+
+        // 4. Sesudah diserahkan: seluruh laporan pendapatan, transaksi, ekspor CSV, dan dashboard mengakui Rp 45.000
+        $laporanAfter = $this->actingAs($this->admin)->get(route('admin.laporan.index'));
+        $laporanAfter->assertStatus(200);
+        $laporanAfter->assertViewHas('totalPesananOmzet', 45000.0);
+        $laporanAfter->assertSee($nomorNota);
+        $laporanAfter->assertSee('45.000');
+
+        $transaksiAfter = $this->actingAs($this->admin)->get(route('admin.laporan.transaksi'));
+        $transaksiAfter->assertStatus(200);
+        $transaksiAfter->assertViewHas('totalOmzet', 45000.0);
+        $transaksiAfter->assertSee($nomorNota);
+        $transaksiAfter->assertSee('45.000');
+
+        $exportAfter = $this->actingAs($this->admin)->get(route('admin.laporan.export'));
+        $exportAfter->assertStatus(200);
+        $csvAfter = $exportAfter->streamedContent();
+        $this->assertStringContainsString($nomorNota, $csvAfter);
+        $this->assertStringContainsString('45000', $csvAfter);
+
+        $dashboardAfter = $this->actingAs($this->admin)->getJson(route('admin.dashboard.live-data'));
+        $dashboardAfter->assertStatus(200);
+        $this->assertEquals(45000, (float) $dashboardAfter->json('stats.pendapatan_shift'));
+        $this->assertEquals(45000, (float) $dashboardAfter->json('stats.pembayaran.tunai'));
     }
 }

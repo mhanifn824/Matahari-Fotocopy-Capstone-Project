@@ -1668,13 +1668,11 @@ class DashboardController extends Controller
                 'keterangan_tenggat' => 'Ambil di Loket',
             ]);
 
-            // Allocate loyalty points if paid
+            // Allocate loyalty points & sync monthly revenue only when order is already paid (QRIS/Transfer)
             if ($isPaid) {
                 $this->allocateLoyaltyPointsForOrder($pesanan);
+                $this->syncMonthlyOmset();
             }
-
-            // Sync monthly revenue aggregation
-            $this->syncMonthlyOmset();
 
             if ($request->expectsJson()) {
                 return response()->json([
@@ -2207,7 +2205,7 @@ class DashboardController extends Controller
         $pesananSelesai = Pesanan::whereDate('waktu_pesan', $today)->where('status_pesanan', 'selesai')->count();
         $pesananProses = Pesanan::whereDate('waktu_pesan', $today)->where('status_pesanan', '!=', 'selesai')->count();
 
-        $pendapatanShift = (float) Pesanan::whereDate('waktu_pesan', $today)->sum('total_harga');
+        $pendapatanShift = (float) Pesanan::terbayar()->whereDate('waktu_pesan', $today)->sum('total_harga');
         $targetShift = 1500000;
         $persentasePendapatan = $targetShift > 0 ? min(100, round(($pendapatanShift / $targetShift) * 100)) : 0;
 
@@ -2226,10 +2224,19 @@ class DashboardController extends Controller
         $bahanKritisList = InventarisStok::whereColumn('jumlah_stok', '<=', 'batas_minimum')->get();
         $bahanKritisCount = $bahanKritisList->count();
 
-        // Payment method breakdown
-        $qrisTotal = (float) Pesanan::whereDate('waktu_pesan', $today)->where('metode_pembayaran', 'qris')->sum('total_harga');
-        $tunaiTotal = (float) Pesanan::whereDate('waktu_pesan', $today)->where('metode_pembayaran', 'tunai')->sum('total_harga');
-        $transferTotal = (float) Pesanan::whereDate('waktu_pesan', $today)->whereIn('metode_pembayaran', ['transfer', 'edc'])->sum('total_harga');
+        // Payment method breakdown (case-insensitive across MySQL & SQLite)
+        $qrisTotal = (float) Pesanan::terbayar()
+            ->whereDate('waktu_pesan', $today)
+            ->whereRaw('LOWER(metode_pembayaran) = ?', ['qris'])
+            ->sum('total_harga');
+        $tunaiTotal = (float) Pesanan::terbayar()
+            ->whereDate('waktu_pesan', $today)
+            ->whereRaw('LOWER(metode_pembayaran) = ?', ['tunai'])
+            ->sum('total_harga');
+        $transferTotal = (float) Pesanan::terbayar()
+            ->whereDate('waktu_pesan', $today)
+            ->whereRaw('LOWER(metode_pembayaran) IN (?, ?)', ['transfer', 'edc'])
+            ->sum('total_harga');
 
         $totalMetode = $qrisTotal + $tunaiTotal + $transferTotal;
         $qrisPercent = $totalMetode > 0 ? round(($qrisTotal / $totalMetode) * 100) : 0;
@@ -2262,7 +2269,7 @@ class DashboardController extends Controller
                 6 => 'Sab',
             }.' ('.$date->format('j').')';
 
-            $dailyRevenue = (float) Pesanan::whereDate('waktu_pesan', $date)->sum('total_harga');
+            $dailyRevenue = (float) Pesanan::terbayar()->whereDate('waktu_pesan', $date)->sum('total_harga');
             $totalOmzet7Hari += $dailyRevenue;
 
             $tren7Hari[] = [
@@ -3095,14 +3102,14 @@ class DashboardController extends Controller
         $periode = $periode ?? now()->format('Y-m');
         $date = Carbon::createFromFormat('Y-m', $periode);
 
-        $totalOffline = (float) Pesanan::where('jenis_pesanan', 'walk-in')
-            ->where('status_pesanan', '!=', 'dibatalkan')
+        $totalOffline = (float) Pesanan::terbayar()
+            ->where('jenis_pesanan', 'walk-in')
             ->whereYear('waktu_pesan', $date->year)
             ->whereMonth('waktu_pesan', $date->month)
             ->sum('total_harga');
 
-        $totalOnline = (float) Pesanan::where('jenis_pesanan', 'online')
-            ->where('status_pesanan', '!=', 'dibatalkan')
+        $totalOnline = (float) Pesanan::terbayar()
+            ->where('jenis_pesanan', 'online')
             ->whereYear('waktu_pesan', $date->year)
             ->whereMonth('waktu_pesan', $date->month)
             ->sum('total_harga');
@@ -4368,7 +4375,7 @@ class DashboardController extends Controller
         $tanggalMulaiInput = $request->input('tanggal_mulai');
         $tanggalAkhirInput = $request->input('tanggal_akhir');
 
-        $query = Pesanan::where('status_pesanan', '!=', 'dibatalkan');
+        $query = Pesanan::terbayar();
         $pesanErrorTanggal = null;
 
         if ($tanggalMulaiInput && $tanggalAkhirInput) {
@@ -4379,7 +4386,7 @@ class DashboardController extends Controller
                 $pesanErrorTanggal = 'Rentang tanggal tidak valid. Tanggal mulai tidak boleh lebih besar dari tanggal akhir. Silakan masukkan tanggal yang benar.';
                 // Menolak proses filter dan menggunakan rentang default
                 $rentang = 'semua';
-                $firstOrderDate = Pesanan::where('status_pesanan', '!=', 'dibatalkan')->min('waktu_pesan');
+                $firstOrderDate = Pesanan::terbayar()->min('waktu_pesan');
                 $startDate = $firstOrderDate ? Carbon::parse($firstOrderDate)->startOfDay() : Carbon::today()->startOfDay();
                 $endDate = Carbon::today()->endOfDay();
                 $daysCount = max(1, $startDate->diffInDays(Carbon::today()) + 1);
@@ -4419,7 +4426,7 @@ class DashboardController extends Controller
         } else {
             // Default: Keseluruhan Transaksi (Total Pesanan dari seluruh transaksi)
             $rentang = 'semua';
-            $firstOrderDate = Pesanan::where('status_pesanan', '!=', 'dibatalkan')->min('waktu_pesan');
+            $firstOrderDate = Pesanan::terbayar()->min('waktu_pesan');
             $startDate = $firstOrderDate ? Carbon::parse($firstOrderDate)->startOfDay() : Carbon::today()->startOfDay();
             $endDate = Carbon::today()->endOfDay();
             $daysCount = max(1, $startDate->diffInDays(Carbon::today()) + 1);
@@ -4438,8 +4445,8 @@ class DashboardController extends Controller
 
         // Legacy compatibility
         $totalOmzet7Hari = $totalPesananOmzet;
-        $totalShiftSaatIni = (float) Pesanan::whereDate('waktu_pesan', Carbon::today())
-            ->where('status_pesanan', '!=', 'dibatalkan')
+        $totalShiftSaatIni = (float) Pesanan::terbayar()
+            ->whereDate('waktu_pesan', Carbon::today())
             ->sum('total_harga');
 
         // Dynamic 7-day revenue trend: Always displays 7 days up to today (the running date)
@@ -4449,8 +4456,7 @@ class DashboardController extends Controller
 
         for ($i = 0; $i < 7; $i++) {
             $dt = Carbon::today()->subDays(6 - $i);
-            $dayQuery = Pesanan::whereDate('waktu_pesan', $dt)
-                ->where('status_pesanan', '!=', 'dibatalkan');
+            $dayQuery = Pesanan::terbayar()->whereDate('waktu_pesan', $dt);
             $dayTotal = (float) (clone $dayQuery)->sum('total_harga');
             $dayCount = (int) (clone $dayQuery)->count();
 
@@ -4533,7 +4539,7 @@ class DashboardController extends Controller
         $tanggalAkhirInput = $request->input('tanggal_akhir');
 
         $query = Pesanan::with(['pelanggan.user', 'detailPesanan.produkLayanan'])
-            ->where('status_pesanan', '!=', 'dibatalkan');
+            ->terbayar();
 
         if ($search) {
             $cleanSearch = trim($search);
@@ -4606,7 +4612,7 @@ class DashboardController extends Controller
         $tanggalMulaiInput = $request->input('tanggal_mulai');
         $tanggalAkhirInput = $request->input('tanggal_akhir');
 
-        $query = Pesanan::where('status_pesanan', '!=', 'dibatalkan');
+        $query = Pesanan::terbayar();
 
         if ($tanggalMulaiInput && $tanggalAkhirInput) {
             $startDate = Carbon::parse($tanggalMulaiInput)->startOfDay();

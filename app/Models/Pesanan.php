@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Carbon\Carbon;
 use Carbon\CarbonInterface;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -66,6 +67,18 @@ class Pesanan extends Model
     public function antreanMesin(): HasOne
     {
         return $this->hasOne(AntreanMesin::class, 'pesanan_id', 'pesanan_id');
+    }
+
+    /**
+     * Scope untuk menyaring hanya pesanan yang sudah sah diakui sebagai pendapatan (tidak dibatalkan & bukan belum_lunas).
+     */
+    public function scopeTerbayar(Builder $query): Builder
+    {
+        return $query
+            ->where('status_pesanan', '!=', 'dibatalkan')
+            ->whereDoesntHave('antreanMesin', function (Builder $q): void {
+                $q->whereIn('status_pembayaran', ['belum_lunas', 'belum_bayar']);
+            });
     }
 
     /**

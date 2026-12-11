@@ -864,11 +864,17 @@
                         @php
                             $alurRaw = strtolower((string) ($order->antreanMesin?->status_alur ?? $order->antreanMesin?->status_antrean ?? $order->status_pesanan ?? 'diterima'));
                             $statusPesananRaw = strtolower((string) $order->status_pesanan);
+                            $statusPembayaranRaw = strtolower((string) ($order->antreanMesin?->status_pembayaran ?? ''));
+                            $metodeRaw = strtolower((string) $order->metode_pembayaran);
                             $isRetailAtk = ($order->kategori_layanan === 'Retail ATK')
                                 || str_starts_with((string) $order->judul_dokumen, 'Beli ATK')
                                 || ($order->antreanMesin?->nama_mesin === 'Loket Kasir & Rak ATK');
+                            $isCompleted = in_array($alurRaw, ['selesai'], true) || $statusPesananRaw === 'selesai';
+                            $isUnpaidCash = ! $isCompleted
+                                && (in_array($statusPembayaranRaw, ['belum_lunas', 'belum_bayar'], true)
+                                    || ($statusPembayaranRaw === '' && $metodeRaw === 'tunai'));
 
-                            if (in_array($alurRaw, ['selesai'], true) || $statusPesananRaw === 'selesai') {
+                            if ($isCompleted) {
                                 $currentStep = 3;
                                 $statusStepLabel = 'Selesai';
                                 $statusBadgeBg = 'bg-emerald-50 text-emerald-700 border-emerald-200';
@@ -877,13 +883,25 @@
                                     ? 'Pesanan ATK telah selesai diambil di loket kasir. Terima kasih telah berbelanja di Matahari Fotocopy!'
                                     : 'Pesanan telah selesai diproses & diserahkan. Terima kasih atas pesanan Anda!';
                             } elseif (in_array($alurRaw, ['siap diambil', 'siap', 'siap_pickup'], true) || $statusPesananRaw === 'siap') {
-                                $currentStep = 3;
-                                $statusStepLabel = 'Siap Diambil';
-                                $statusBadgeBg = 'bg-emerald-50 text-emerald-700 border-emerald-200';
-                                $statusDotBg = 'bg-emerald-500';
-                                $statusDesc = $isRetailAtk
-                                    ? 'Barang ATK Anda telah disiapkan oleh kasir. Silakan sebutkan Nomor Nota / Tiket di loket kasir toko Bintaro Sektor 7 untuk mengambil barang.'
-                                    : 'Hasil cetak Anda telah selesai diproses & siap diambil di loket kasir toko Bintaro Sektor 7.';
+                                if ($isRetailAtk) {
+                                    $currentStep = 2;
+                                    if ($isUnpaidCash) {
+                                        $statusStepLabel = 'Bayar & Ambil di Loket';
+                                        $statusBadgeBg = 'bg-amber-50 text-amber-800 border-amber-200';
+                                        $statusDotBg = 'bg-amber-500';
+                                    } else {
+                                        $statusStepLabel = 'Siap Diambil di Loket';
+                                        $statusBadgeBg = 'bg-indigo-50 text-indigo-700 border-indigo-200';
+                                        $statusDotBg = 'bg-indigo-500';
+                                    }
+                                    $statusDesc = 'Barang ATK Anda telah disiapkan oleh kasir. Silakan sebutkan Nomor Nota / Tiket di loket kasir toko Bintaro Sektor 7 untuk mengambil barang.';
+                                } else {
+                                    $currentStep = 3;
+                                    $statusStepLabel = 'Siap Diambil';
+                                    $statusBadgeBg = 'bg-emerald-50 text-emerald-700 border-emerald-200';
+                                    $statusDotBg = 'bg-emerald-500';
+                                    $statusDesc = 'Hasil cetak Anda telah selesai diproses & siap diambil di loket kasir toko Bintaro Sektor 7.';
+                                }
                             } elseif (in_array($alurRaw, ['diterima', 'menunggu', 'antrean'], true) || in_array($statusPesananRaw, ['menunggu', 'diterima'], true)) {
                                 $currentStep = 1;
                                 $statusStepLabel = ($alurRaw === 'menunggu' || $statusPesananRaw === 'menunggu') ? 'Menunggu Konfirmasi' : 'Diterima di Antrean';
@@ -905,6 +923,8 @@
                                 $statusDotBg = 'bg-blue-500';
                                 $statusDesc = 'Pesanan telah masuk antrean workshop toko. Menunggu giliran mesin cetak & pengecekan berkas.';
                             }
+
+                            $isPaidAtkStep2 = $isRetailAtk && $currentStep === 2 && ! $isUnpaidCash;
                         @endphp
 
                         <div class="bg-white rounded-3xl p-5 border border-slate-200/90 shadow-xs hover:shadow-md transition duration-200 space-y-4 flex flex-col justify-between">
@@ -956,14 +976,14 @@
                                 @endif
                             </div>
 
-                            <!-- Visual Tracking Stepper Bar (Diterima -> Diproses -> Selesai) -->
+                            <!-- Visual Tracking Stepper Bar -->
                             <div class="py-3 px-3 sm:px-4 bg-slate-50/90 rounded-2xl border border-slate-200/80 space-y-3">
                                 <div class="flex items-center justify-between text-[11px] font-bold text-slate-500">
                                     <span class="flex items-center gap-1.5 text-slate-800">
                                         <svg class="w-3.5 h-3.5 text-blue-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
                                         </svg>
-                                        <span>Progres Pengerjaan Berkas</span>
+                                        <span>{{ $isRetailAtk ? 'Progres Pesanan ATK' : 'Progres Pengerjaan Berkas' }}</span>
                                     </span>
                                     <span class="text-[10px] font-mono text-slate-400">Tahap {{ $currentStep }} dari 3</span>
                                 </div>
@@ -973,7 +993,7 @@
                                     <!-- Connecting Line Background -->
                                     <div class="absolute left-7 right-7 top-4 h-1 bg-slate-200 rounded-full z-0"></div>
                                     <!-- Active Progress Line -->
-                                    <div class="absolute left-7 top-4 h-1 rounded-full transition-all duration-500 z-0 {{ $currentStep === 1 ? 'w-0' : ($currentStep === 2 ? 'w-1/2 bg-gradient-to-r from-blue-500 to-amber-500' : 'right-7 bg-emerald-500') }}"></div>
+                                    <div class="absolute left-7 top-4 h-1 rounded-full transition-all duration-500 z-0 {{ $currentStep === 1 ? 'w-0' : ($currentStep === 2 ? ($isPaidAtkStep2 ? 'w-1/2 bg-gradient-to-r from-blue-500 to-indigo-500' : 'w-1/2 bg-gradient-to-r from-blue-500 to-amber-500') : 'right-7 bg-emerald-500') }}"></div>
 
                                     <!-- Step 1: Diterima -->
                                     <div class="relative z-10 flex flex-col items-center text-center">
@@ -985,20 +1005,20 @@
                                             @endif
                                         </div>
                                         <span class="mt-1.5 text-[11px] {{ $currentStep >= 1 ? 'font-black text-slate-900' : 'font-semibold text-slate-400' }}">Diterima</span>
-                                        <span class="text-[9px] text-slate-400 hidden sm:block">Masuk Antrean</span>
+                                        <span class="text-[9px] text-slate-400 hidden sm:block">{{ $isRetailAtk ? 'Pesanan Masuk' : 'Masuk Antrean' }}</span>
                                     </div>
 
-                                    <!-- Step 2: Diproses -->
+                                    <!-- Step 2: Diproses / Siap Diambil -->
                                     <div class="relative z-10 flex flex-col items-center text-center">
-                                        <div class="w-8 h-8 rounded-full flex items-center justify-center font-black text-xs transition {{ $currentStep === 2 ? 'bg-amber-500 text-white ring-4 ring-amber-100 shadow-md shadow-amber-500/30 animate-pulse' : ($currentStep > 2 ? 'bg-emerald-500 text-white shadow-xs' : 'bg-white border-2 border-slate-300 text-slate-400') }}">
+                                        <div class="w-8 h-8 rounded-full flex items-center justify-center font-black text-xs transition {{ $currentStep === 2 ? ($isPaidAtkStep2 ? 'bg-indigo-600 text-white ring-4 ring-indigo-100 shadow-md shadow-indigo-500/30 animate-pulse' : 'bg-amber-500 text-white ring-4 ring-amber-100 shadow-md shadow-amber-500/30 animate-pulse') : ($currentStep > 2 ? 'bg-emerald-500 text-white shadow-xs' : 'bg-white border-2 border-slate-300 text-slate-400') }}">
                                             @if($currentStep > 2)
                                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
                                             @else
                                                 <span>2</span>
                                             @endif
                                         </div>
-                                        <span class="mt-1.5 text-[11px] {{ $currentStep >= 2 ? 'font-black text-slate-900' : 'font-semibold text-slate-400' }}">Diproses</span>
-                                        <span class="text-[9px] text-slate-400 hidden sm:block">Cetak / Jilid</span>
+                                        <span class="mt-1.5 text-[11px] {{ $currentStep >= 2 ? 'font-black text-slate-900' : 'font-semibold text-slate-400' }}">{{ $isRetailAtk ? 'Siap Diambil' : 'Diproses' }}</span>
+                                        <span class="text-[9px] text-slate-400 hidden sm:block">{{ $isRetailAtk ? 'Di Loket Kasir' : 'Cetak / Jilid' }}</span>
                                     </div>
 
                                     <!-- Step 3: Selesai -->
@@ -1011,29 +1031,39 @@
                                             @endif
                                         </div>
                                         <span class="mt-1.5 text-[11px] {{ $currentStep === 3 ? 'font-black text-emerald-700' : 'font-semibold text-slate-400' }}">Selesai</span>
-                                        <span class="text-[9px] text-slate-400 hidden sm:block">Siap Diambil</span>
+                                        <span class="text-[9px] text-slate-400 hidden sm:block">{{ $isRetailAtk ? 'Sudah Diambil' : 'Siap Diambil' }}</span>
                                     </div>
                                 </div>
 
                                 <!-- Status Explanation Alert -->
-                                <div class="p-2.5 rounded-xl border text-[11px] leading-relaxed flex items-start gap-2.5 {{ $currentStep === 3 ? 'bg-emerald-50 border-emerald-200 text-emerald-900' : ($currentStep === 2 ? 'bg-amber-50 border-amber-200 text-amber-950' : 'bg-blue-50 border-blue-200 text-blue-950') }}">
+                                <div class="p-2.5 rounded-xl border text-[11px] leading-relaxed flex items-start gap-2.5 {{ $currentStep === 3 ? 'bg-emerald-50 border-emerald-200 text-emerald-900' : ($currentStep === 2 ? ($isPaidAtkStep2 ? 'bg-indigo-50 border-indigo-200 text-indigo-950' : 'bg-amber-50 border-amber-200 text-amber-950') : 'bg-blue-50 border-blue-200 text-blue-950') }}">
                                     <span class="text-base shrink-0 leading-none mt-0.5">
                                         @if($currentStep === 3)
                                             🎉
                                         @elseif($currentStep === 2)
-                                            🖨️
+                                            {{ $isRetailAtk ? '🛍️' : '🖨️' }}
                                         @else
                                             📥
                                         @endif
                                     </span>
                                     <div>
                                         <strong class="font-extrabold block">
-                                            @if($currentStep === 3)
-                                                Pesanan Selesai &amp; Siap Diambil di Loket!
-                                            @elseif($currentStep === 2)
-                                                Sedang Dikerjakan di Workshop!
+                                            @if($isRetailAtk)
+                                                @if($currentStep === 3)
+                                                    Pesanan ATK Selesai &amp; Sudah Diambil!
+                                                @elseif($currentStep === 2)
+                                                    {{ $isUnpaidCash ? 'Menunggu Pembayaran & Pengambilan di Loket' : 'Barang ATK Siap Diambil di Loket!' }}
+                                                @else
+                                                    Pesanan ATK Telah Diterima!
+                                                @endif
                                             @else
-                                                Pesanan Telah Diterima di Antrean!
+                                                @if($currentStep === 3)
+                                                    Pesanan Selesai &amp; Siap Diambil di Loket!
+                                                @elseif($currentStep === 2)
+                                                    Sedang Dikerjakan di Workshop!
+                                                @else
+                                                    Pesanan Telah Diterima di Antrean!
+                                                @endif
                                             @endif
                                         </strong>
                                         <p class="text-[10px] opacity-90 mt-0.5">{{ $statusDesc }}</p>
@@ -1043,10 +1073,15 @@
 
                             <!-- Card Footer: Time, Payment & WhatsApp Help Button -->
                             <div class="pt-3 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs text-slate-500">
-                                <div class="flex items-center gap-2 text-[11px] font-mono">
+                                <div class="flex items-center gap-2 flex-wrap text-[11px] font-mono">
                                     <span>🕒 {{ $order->waktu_pesan ? $order->waktu_pesan->copy()->timezone('Asia/Jakarta')->format('d M H:i') : '' }} WIB</span>
                                     <span class="text-slate-300">•</span>
                                     <span class="capitalize">💳 {{ strtoupper($order->metode_pembayaran ?: 'QRIS') }}</span>
+                                    @if($isUnpaidCash)
+                                        <span class="px-2 py-0.5 rounded-full text-[10px] font-sans font-bold bg-amber-50 text-amber-800 border border-amber-200">Belum Lunas</span>
+                                    @else
+                                        <span class="px-2 py-0.5 rounded-full text-[10px] font-sans font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">Lunas</span>
+                                    @endif
                                 </div>
                                 <a href="https://wa.me/6281277119030?text={{ urlencode('Halo Matahari Fotocopy, saya ingin tanya pesanan saya nomor: ' . $order->nomor_nota . ' (' . ($order->antreanMesin?->kode_antrean ?? '') . ')') }}" target="_blank" class="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-[11px] font-bold transition shadow-2xs active:scale-95 self-start sm:self-auto">
                                     <svg class="w-3.5 h-3.5 text-emerald-600" fill="currentColor" viewBox="0 0 24 24"><path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.711 2.598 2.664-.698c.969.587 1.761.889 2.796.889 3.182 0 5.768-2.587 5.768-5.766.001-3.18-2.585-5.766-5.768-5.766zm9.969 5.766c0 5.503-4.469 9.972-9.972 9.972-1.748 0-3.385-.45-4.819-1.236l-5.209 1.366 1.39-5.083c-.88-1.488-1.39-3.23-1.39-5.019 0-5.503 4.469-9.972 9.972-9.972 5.503 0 10.028 4.469 10.028 9.972z"/></svg>
