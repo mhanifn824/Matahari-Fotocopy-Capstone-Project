@@ -59,7 +59,7 @@
                         Arsip Riwayat Klaim Hadiah Reward
                     </h1>
                     <p class="text-xs text-slate-500 font-medium mt-1">
-                        Catatan lengkap penukaran hadiah kunjungan dan reward member di loket kasir Bintaro Sektor 3
+                        Catatan lengkap penukaran hadiah kunjungan dan reward member di loket kasir Bintaro Sektor 7
                     </p>
                 </div>
 

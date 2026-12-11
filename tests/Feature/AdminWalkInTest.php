@@ -499,4 +499,92 @@ class AdminWalkInTest extends TestCase
             'jumlah_stok' => 16,
         ]);
     }
+
+    public function test_walkin_checkout_for_physical_atk_item_does_not_deduct_hvs_a4_stock(): void
+    {
+        $stokHvs = InventarisStok::create([
+            'kode_bahan' => 'K-A4-70-TST',
+            'nama_bahan' => 'Kertas HVS A4 70gr',
+            'kategori' => 'Kertas',
+            'jumlah_stok' => 30,
+            'batas_minimum' => 5,
+            'kapasitas_maksimal' => 50,
+            'satuan' => 'Rim',
+        ]);
+
+        $stokPulpen = InventarisStok::create([
+            'kode_bahan' => 'P-FST-TST',
+            'nama_bahan' => 'Pulpen Faster C600 Hitam',
+            'kategori' => 'Alat Tulis & Koreksi',
+            'jumlah_stok' => 20,
+            'batas_minimum' => 5,
+            'kapasitas_maksimal' => 50,
+            'satuan' => 'Pcs',
+        ]);
+
+        $response = $this->actingAs($this->admin)->postJson(route('admin.walkin.checkout'), [
+            'nama_pemesan' => 'Pembeli ATK Walk-in',
+            'tipe_pelanggan' => 'Walk-in Tamu',
+            'items' => [
+                [
+                    'nama_item' => 'Pulpen Faster C600 Hitam',
+                    'kuantitas' => 3,
+                    'harga_satuan' => 4500,
+                    'sub_total' => 13500,
+                ],
+            ],
+            'subtotal' => 13500,
+            'diskon' => 0,
+            'total_harga' => 13500,
+            'metode_pembayaran' => 'TUNAI',
+        ]);
+
+        $response->assertStatus(200);
+        $this->assertSame(17, $stokPulpen->fresh()->jumlah_stok);
+        $this->assertSame(30, $stokHvs->fresh()->jumlah_stok);
+
+        $pesanan = Pesanan::where('nama_pemesan', 'Pembeli ATK Walk-in')->firstOrFail();
+        $this->assertTrue($pesanan->stok_terpotong);
+    }
+
+    public function test_walkin_checkout_rejects_quantity_exceeding_available_stock(): void
+    {
+        $stokPulpen = InventarisStok::create([
+            'kode_bahan' => 'P-FST-LIM',
+            'nama_bahan' => 'Pulpen Faster C600 Biru',
+            'kategori' => 'Alat Tulis & Koreksi',
+            'jumlah_stok' => 3,
+            'batas_minimum' => 2,
+            'kapasitas_maksimal' => 50,
+            'satuan' => 'Pcs',
+        ]);
+
+        $response = $this->actingAs($this->admin)->postJson(route('admin.walkin.checkout'), [
+            'nama_pemesan' => 'Pembeli Melebihi Stok',
+            'tipe_pelanggan' => 'Walk-in Tamu',
+            'items' => [
+                [
+                    'nama_item' => 'Pulpen Faster C600 Biru',
+                    'kuantitas' => 5,
+                    'harga_satuan' => 4500,
+                    'sub_total' => 22500,
+                ],
+            ],
+            'subtotal' => 22500,
+            'diskon' => 0,
+            'total_harga' => 22500,
+            'metode_pembayaran' => 'TUNAI',
+        ]);
+
+        $response->assertStatus(422);
+        $response->assertJson([
+            'status' => 'error',
+            'message' => "Jumlah pembelian 'Pulpen Faster C600 Biru' melebihi sisa stok yang tersedia (Tersisa: 3 Pcs).",
+        ]);
+
+        $this->assertSame(3, $stokPulpen->fresh()->jumlah_stok);
+        $this->assertDatabaseMissing('pesanan', [
+            'nama_pemesan' => 'Pembeli Melebihi Stok',
+        ]);
+    }
 }

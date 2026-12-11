@@ -174,12 +174,15 @@ class AdminDashboardTest extends TestCase
 
     public function test_customer_order_creates_queue_visible_to_admin(): void
     {
+        Storage::fake('local');
+
         $response = $this->actingAs($this->customer)->postJson(route('customer.order.store'), [
             'judul_dokumen' => 'Modul Praktikum Kimia',
             'spesifikasi' => 'A4 70g • Full Color',
             'produk_id' => $this->product->produk_id,
             'kuantitas' => 50,
             'metode_pembayaran' => 'qris',
+            'berkas' => UploadedFile::fake()->create('dokumen.pdf', 100, 'application/pdf'),
         ]);
 
         $response->assertStatus(200);
@@ -741,7 +744,7 @@ class AdminDashboardTest extends TestCase
         $response->assertStatus(200);
         $response->assertJson([
             'status' => 'success',
-            'message' => 'Pesanan berhasil dikirim ke antrean online workshop gerai.',
+            'message' => 'Pesanan berhasil dikirim ke antrean online workshop toko.',
         ]);
 
         $this->assertDatabaseHas('pesanan', [
@@ -847,5 +850,216 @@ class AdminDashboardTest extends TestCase
         $this->assertDatabaseMissing('pesanan', [
             'judul_dokumen' => 'Cetak Dokumen Sangat Besar',
         ]);
+    }
+
+    public function test_sequential_antrean_flow_deducts_paper_stock_once_and_prevents_double_loyalty_points(): void
+    {
+        Storage::fake('local');
+
+        $pelanggan = $this->customer->pelanggan;
+        $pelanggan->update([
+            'saldo_poin' => 100,
+            'total_kunjungan' => 2,
+            'total_belanja' => 20000,
+            'loyalty_tier' => 'Pemula',
+        ]);
+
+        // 1. Customer submits online print order: 250 halaman * 4 rangkap = 1000 lembar (2 Rim), total Rp 300.000
+        $orderRes = $this->actingAs($this->customer)->postJson(route('customer.order.store'), [
+            'judul_dokumen' => 'Skripsi Sequential Flow Test',
+            'spesifikasi' => 'Kertas HVS A4 70gr • Hitam Putih',
+            'produk_id' => $this->product->produk_id,
+            'jumlah_halaman' => 250,
+            'kuantitas' => 4,
+            'metode_pembayaran' => 'qris',
+            'berkas' => UploadedFile::fake()->create('skripsi.pdf', 100, 'application/pdf'),
+        ]);
+        $orderRes->assertStatus(200);
+
+        $pesanan = Pesanan::where('judul_dokumen', 'Skripsi Sequential Flow Test')->firstOrFail();
+        $antrean = AntreanMesin::where('pesanan_id', $pesanan->pesanan_id)->firstOrFail();
+        $stokA4 = InventarisStok::where('nama_bahan', 'Kertas HVS A4 70gr')->firstOrFail();
+
+        // At order creation: points allocated once, stock NOT deducted yet
+        $pointsAfterOrder = $pelanggan->fresh()->saldo_poin;
+        $this->assertGreaterThan(100, $pointsAfterOrder);
+        $this->assertTrue($pesanan->fresh()->poin_teralokasi);
+        $this->assertFalse($pesanan->fresh()->stok_terpotong);
+        $this->assertSame(50, $stokA4->fresh()->jumlah_stok);
+        $this->assertSame(3, $pelanggan->fresh()->total_kunjungan);
+
+        // 2. terima -> stock still untouched
+        $this->actingAs($this->admin)->postJson(route('admin.antrean.action', $antrean), ['action' => 'terima'])->assertStatus(200);
+        $this->assertSame(50, $stokA4->fresh()->jumlah_stok);
+        $this->assertFalse($pesanan->fresh()->stok_terpotong);
+
+        // 3. proses -> stock still untouched
+        $this->actingAs($this->admin)->postJson(route('admin.antrean.action', $antrean), ['action' => 'proses'])->assertStatus(200);
+        $this->assertSame(50, $stokA4->fresh()->jumlah_stok);
+        $this->assertFalse($pesanan->fresh()->stok_terpotong);
+
+        // 4. siap -> stock deducted EXACTLY ONCE (50 -> 48), points NOT doubled
+        $this->actingAs($this->admin)->postJson(route('admin.antrean.action', $antrean), ['action' => 'siap'])->assertStatus(200);
+        $this->assertSame(48, $stokA4->fresh()->jumlah_stok);
+        $this->assertTrue($pesanan->fresh()->stok_terpotong);
+        $this->assertSame($pointsAfterOrder, $pelanggan->fresh()->saldo_poin);
+        $this->assertSame(3, $pelanggan->fresh()->total_kunjungan);
+
+        // 5. selesai -> stock remains 48 (not deducted a second time), points remain unchanged
+        $this->actingAs($this->admin)->postJson(route('admin.antrean.action', $antrean), ['action' => 'selesai'])->assertStatus(200);
+        $this->assertSame(48, $stokA4->fresh()->jumlah_stok);
+        $this->assertSame($pointsAfterOrder, $pelanggan->fresh()->saldo_poin);
+        $this->assertSame(3, $pelanggan->fresh()->total_kunjungan);
+    }
+
+    public function test_customer_print_order_requires_uploaded_berkas(): void
+    {
+        $response = $this->actingAs($this->customer)->postJson(route('customer.order.store'), [
+            'judul_dokumen' => 'Makalah Tanpa Berkas',
+            'spesifikasi' => 'HVS A4 70gr • Hitam Putih',
+            'produk_id' => $this->product->produk_id,
+            'jumlah_halaman' => 10,
+            'kuantitas' => 1,
+            'metode_pembayaran' => 'qris',
+        ]);
+
+        $response->assertStatus(422);
+        $response->assertJsonValidationErrors(['berkas']);
+        $this->assertDatabaseMissing('pesanan', [
+            'judul_dokumen' => 'Makalah Tanpa Berkas',
+        ]);
+    }
+
+    public function test_completing_f4_and_kalkir_print_orders_deducts_matching_stock_not_hvs_a4(): void
+    {
+        Storage::fake('local');
+
+        // Initialize full standard inventory & print service catalog
+        $this->actingAs($this->customer)->get(route('customer.home'))->assertStatus(200);
+
+        $stokA4 = InventarisStok::where('kode_bahan', 'K-A4-70')->firstOrFail();
+        $stokF4 = InventarisStok::where('kode_bahan', 'K-F4-75')->firstOrFail();
+        $stokKalkir = InventarisStok::where('kode_bahan', 'K-KLK-A3')->firstOrFail();
+
+        $stokA4->update(['jumlah_stok' => 20]);
+        $stokF4->update(['jumlah_stok' => 15]);
+        $stokKalkir->update(['jumlah_stok' => 25]);
+
+        $produkF4 = ProdukLayanan::where('nama_item', 'Cetak F4 Hitam Putih')->firstOrFail();
+        $produkKalkir = ProdukLayanan::where('nama_item', 'Cetak Kertas Kalkir A3 (Drafting)')->firstOrFail();
+
+        // 1. Order Cetak F4 Hitam Putih (100 halaman * 1 rangkap = 100 lembar -> 1 Rim F4)
+        $resF4 = $this->actingAs($this->customer)->postJson(route('customer.order.store'), [
+            'judul_dokumen' => 'Dokumen Legal Folio',
+            'spesifikasi' => 'Folio F4 75gr • Hitam Putih',
+            'produk_id' => $produkF4->produk_id,
+            'jumlah_halaman' => 100,
+            'kuantitas' => 1,
+            'metode_pembayaran' => 'qris',
+            'berkas' => UploadedFile::fake()->create('dokumen_f4.pdf', 100, 'application/pdf'),
+        ]);
+        $resF4->assertStatus(200);
+        $antreanF4 = AntreanMesin::findOrFail($resF4->json('antrean.antrean_id'));
+
+        $this->actingAs($this->admin)
+            ->postJson(route('admin.antrean.action', $antreanF4), ['action' => 'selesai'])
+            ->assertStatus(200);
+
+        $this->assertSame(14, $stokF4->fresh()->jumlah_stok);
+        $this->assertSame(20, $stokA4->fresh()->jumlah_stok);
+
+        // 2. Order Cetak Kertas Kalkir A3 (5 halaman * 2 rangkap = 10 lembar -> 10 Lembar K-KLK-A3)
+        $resKalkir = $this->actingAs($this->customer)->postJson(route('customer.order.store'), [
+            'judul_dokumen' => 'Denah Arsitektur A3',
+            'spesifikasi' => 'Kertas Kalkir A3 80gsm • Drafting',
+            'produk_id' => $produkKalkir->produk_id,
+            'jumlah_halaman' => 5,
+            'kuantitas' => 2,
+            'metode_pembayaran' => 'transfer',
+            'berkas' => UploadedFile::fake()->create('denah_a3.pdf', 100, 'application/pdf'),
+        ]);
+        $resKalkir->assertStatus(200);
+        $antreanKalkir = AntreanMesin::findOrFail($resKalkir->json('antrean.antrean_id'));
+
+        $this->actingAs($this->admin)
+            ->postJson(route('admin.antrean.action', $antreanKalkir), ['action' => 'selesai'])
+            ->assertStatus(200);
+
+        $this->assertSame(15, $stokKalkir->fresh()->jumlah_stok);
+        $this->assertSame(20, $stokA4->fresh()->jumlah_stok);
+    }
+
+    public function test_completing_print_order_with_spiral_binding_deducts_paper_and_spiral_stock(): void
+    {
+        Storage::fake('local');
+
+        $this->actingAs($this->customer)->get(route('customer.home'))->assertStatus(200);
+
+        $stokA470 = InventarisStok::where('kode_bahan', 'K-A4-70')->firstOrFail();
+        $stokA480 = InventarisStok::where('kode_bahan', 'K-HVS-A480')->firstOrFail();
+        $stokSpiral = InventarisStok::where('kode_bahan', 'J-SPR-10')->firstOrFail();
+
+        $stokA470->update(['jumlah_stok' => 20]);
+        $stokA480->update(['jumlah_stok' => 12]);
+        $stokSpiral->update(['jumlah_stok' => 30]);
+
+        $produkSkripsi80 = ProdukLayanan::where('nama_item', 'Cetak Skripsi A4 80gr (Hitam Putih)')->firstOrFail();
+
+        // 50 halaman * Rp 500 * 3 rangkap = 75.000 + (Rp 8.000 * 3) = 99.000
+        $res = $this->actingAs($this->customer)->postJson(route('customer.order.store'), [
+            'judul_dokumen' => 'Draft Skripsi Bab 1-5',
+            'spesifikasi' => 'HVS A4 80gr Skripsi • Hitam Putih',
+            'produk_id' => $produkSkripsi80->produk_id,
+            'jumlah_halaman' => 50,
+            'kuantitas' => 3,
+            'opsi_finishing' => 'jilid_spiral',
+            'metode_pembayaran' => 'qris',
+            'berkas' => UploadedFile::fake()->create('skripsi_80gr.pdf', 100, 'application/pdf'),
+        ]);
+        $res->assertStatus(200);
+
+        $pesanan = Pesanan::findOrFail($res->json('pesanan.pesanan_id'));
+        $this->assertSame(99000.0, (float) $pesanan->total_harga);
+        $this->assertStringContainsString('Jilid Spiral Kawat', $pesanan->spesifikasi);
+
+        $antrean = AntreanMesin::findOrFail($res->json('antrean.antrean_id'));
+        $this->actingAs($this->admin)
+            ->postJson(route('admin.antrean.action', $antrean), ['action' => 'selesai'])
+            ->assertStatus(200);
+
+        // 150 lembar -> 1 Rim HVS A4 80gr deducted (12 -> 11), 3 spiral wires deducted (30 -> 27), A4 70gr untouched (20)
+        $this->assertSame(11, $stokA480->fresh()->jumlah_stok);
+        $this->assertSame(27, $stokSpiral->fresh()->jumlah_stok);
+        $this->assertSame(20, $stokA470->fresh()->jumlah_stok);
+    }
+
+    public function test_customer_cannot_order_print_service_when_required_paper_stock_is_zero(): void
+    {
+        Storage::fake('local');
+
+        $this->actingAs($this->customer)->get(route('customer.home'))->assertStatus(200);
+
+        $stokKalkir = InventarisStok::where('kode_bahan', 'K-KLK-A3')->firstOrFail();
+        $stokKalkir->update(['jumlah_stok' => 0]);
+
+        $produkKalkir = ProdukLayanan::where('nama_item', 'Cetak Kertas Kalkir A3 (Drafting)')->firstOrFail();
+        $initialOrderCount = Pesanan::count();
+
+        $res = $this->actingAs($this->customer)->postJson(route('customer.order.store'), [
+            'judul_dokumen' => 'Denah Gedung Utama',
+            'spesifikasi' => 'Kertas Kalkir A3 80gsm • Drafting',
+            'produk_id' => $produkKalkir->produk_id,
+            'jumlah_halaman' => 2,
+            'kuantitas' => 1,
+            'metode_pembayaran' => 'qris',
+            'berkas' => UploadedFile::fake()->create('denah.pdf', 100, 'application/pdf'),
+        ]);
+
+        $res->assertStatus(422);
+        $res->assertJsonFragment([
+            'status' => 'error',
+            'message' => 'Maaf, stok bahan baku/produk Kertas Kalkir A3 Transparan sedang kosong (0). Pesanan tidak dapat diproses.',
+        ]);
+        $this->assertSame($initialOrderCount, Pesanan::count());
     }
 }

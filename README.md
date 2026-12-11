@@ -1,58 +1,97 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Sistem Informasi Pemesanan & Kasir UMKM Matahari Fotocopy
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+**Capstone Project Kelompok 28 — S1 Sistem Informasi, Telkom University Jakarta**
 
-## About Laravel
+Aplikasi web terintegrasi untuk mendigitalisasi operasional harian **Matahari Fotocopy (Bintaro Sektor 7)**, mencakup pemesanan cetak dokumen online dengan deteksi jumlah halaman PDF otomatis, keranjang belanja Alat Tulis Kantor (ATK), kasir POS *walk-in*, manajemen antrean mesin cetak, pengelolaan stok bahan baku & barang toko, program loyalitas member, serta laporan pendapatan harian/bulanan.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+---
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Anggota Kelompok 28
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+| No. | Nama Anggota | Program Studi |
+| :-: | :--- | :--- |
+| 1 | **Muhammad Hanif Naufal** | S1 Sistem Informasi — Telkom University Jakarta |
+| 2 | **Annisa Yasmina Zahra** | S1 Sistem Informasi — Telkom University Jakarta |
+| 3 | **Aulia Rahmatika** | S1 Sistem Informasi — Telkom University Jakarta |
+| 4 | **Ruth Chaterine Anatasya Lumbantobing** | S1 Sistem Informasi — Telkom University Jakarta |
 
-## Learning Laravel
+---
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+## Teknologi (*Tech Stack*)
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+- **Backend Framework:** Laravel 13 (PHP 8.3+ / 8.4)
+- **Database:** MySQL (Produksi & Sandbox) / SQLite In-Memory (Automated Testing)
+- **Frontend Styling:** Tailwind CSS & Vanilla JavaScript (Blade Templates)
+- **Deployment & Container:** Docker & Railway Cloud
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+---
 
-## Agentic Development
+## Akses Lingkungan Sandbox (Evaluasi Dosen)
 
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+Untuk keperluan peninjauan dan pengujian fitur secara menyeluruh, silakan gunakan lingkungan **Sandbox** berikut:
+
+- **URL Aplikasi:** https://matahari-fotocopy-capstone-project-production.up.railway.app
+- **Akun Uji Admin / Kasir:** `admin@123` / `12345` *(pilih tab **Login Admin / Kasir**)*
+- **Akun Uji Pelanggan:** `user@321` / `12345` *(pilih tab **Login User / Pelanggan**)*
+
+> **Catatan Pemisahan Lingkungan:** Lingkungan **Sandbox** ini dikhususkan untuk uji coba bebas dan evaluasi akademik tanpa memengaruhi data riil. Lingkungan **Production** dipisahkan tersendiri khusus untuk operasional harian mitra Matahari Fotocopy.
+
+---
+
+## Ringkasan Fitur Utama (MVP V1)
+
+1. **Autentikasi & Pemisahan Peran (*Role Separation*):** Jalur masuk terpisah untuk Pelanggan/Member dan Admin/Kasir, serta registrasi akun pelanggan baru dengan bonus sambutan 50 poin loyalitas.
+2. **Portal Pelanggan Online:**
+   - Unggah dokumen cetak (`PDF`, `DOC`, `DOCX`, `JPG`, `PNG` maks. 20 MB) dengan deteksi otomatis jumlah halaman PDF dan kalkulasi estimasi biaya instan.
+   - Katalog ATK terintegrasi stok fisik toko secara *real-time* lengkap dengan Keranjang Belanja ATK.
+   - Pelacakan status antrean pesanan langsung (*Diterima → Diproses → Siap Diambil / Selesai*).
+3. **Dashboard Operasional & Pembelian Online (Admin/Kasir):**
+   - Ringkasan KPI pesanan harian, pendapatan shift, antrean aktif, dan peringatan stok kritis.
+   - Pengelolaan antrean cetak (tampilan tabel & papan kanban), unduh berkas pelanggan, serta penghapusan berkas otomatis pasca-serah terima (kepatuhan privasi UU PDP).
+   - Tab serah terima pembelian ATK online di loket kasir.
+4. **Kasir POS Walk-in:** Transaksi cepat tatap muka untuk fotokopi, cetak, jilid, dan ATK dengan sinkronisasi otomatis ke stok barang dan laporan pendapatan.
+5. **Stok Bahan & Barang Toko:** Pencatatan bahan masuk dari pemasok, tambah item baru, penambahan stok cepat, pengaturan batas minimum stok, serta pemotongan stok otomatis saat pesanan selesai.
+6. **Data Member & Program Hadiah Kunjungan:** Pemantauan progres kunjungan, saldo poin, tingkatan *loyalty tier* (`Pemula`, `Reguler`, `Emas`, `VIP Platinum`), klaim hadiah di loket, pemindaian ID member, dan ekspor data member ke CSV.
+7. **Laporan Pendapatan & Penjualan Toko:** Filter rentang tanggal, grafik tren pendapatan 7 hari, daftar transaksi lengkap dengan pencarian, serta ekspor laporan ke CSV dan rekap cetak PDF.
+
+---
+
+## Cara Menjalankan Secara Lokal
+
+### Prasyarat
+- PHP `>= 8.3` beserta ekstensi `pdo_mysql`, `pdo_sqlite`, `mbstring`, `fileinfo`
+- Composer `>= 2.x`
+- Node.js `>= 20.x` & NPM
+- MySQL / MariaDB (atau SQLite untuk pengembangan cepat)
+
+### Langkah Instalasi
 
 ```bash
-composer require laravel/boost --dev
+# 1. Clone repositori
+git clone <url-repositori>
+cd fotocopy-matahari
 
-php artisan boost:install
+# 2. Instal dependensi PHP & frontend
+composer install
+npm install
+
+# 3. Salin file konfigurasi environment dan buat app key
+cp .env.example .env
+php artisan key:generate
+
+# 4. Sesuaikan kredensial database pada file .env, lalu jalankan migrasi & seeder
+php artisan migrate --seed
+
+# 5. Jalankan server lokal
+php artisan serve
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+Aplikasi dapat diakses di `http://127.0.0.1:8000`.
 
-## Contributing
+### Menjalankan Pengujian Otomatis (*Automated Tests*)
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+Seluruh *unit & feature test* dijalankan menggunakan PHPUnit dengan basis data SQLite in-memory:
 
-## Code of Conduct
-
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
-
-## Security Vulnerabilities
-
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
-
-## License
-
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+```bash
+php artisan test
+```

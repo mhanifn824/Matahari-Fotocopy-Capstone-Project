@@ -113,7 +113,7 @@
                         Data Member & Program Hadiah Kunjungan
                     </h1>
                     <p class="text-xs text-slate-500 font-medium mt-1 max-w-3xl leading-relaxed">
-                        Kelola database pelanggan setia, frekuensi kunjungan cetak fisik/online, akumulasi saldo poin, tingkatan loyalty tier, dan verifikasi klaim reward langsung di loket kasir Bintaro Sektor 3.
+                        Kelola database pelanggan setia, frekuensi kunjungan cetak fisik/online, akumulasi saldo poin, tingkatan loyalty tier, dan verifikasi klaim reward langsung di loket kasir Bintaro Sektor 7.
                     </p>
                 </div>
 
@@ -172,8 +172,12 @@
                             <span class="text-3xl font-black text-slate-900 font-mono">{{ $totalMemberAktif }}</span>
                         </div>
                         <p class="text-[11px] text-amber-600 font-semibold mt-1 flex items-center gap-1">
-                            <span class="font-bold">📈 +18</span>
-                            <span>member terdaftar bulan ini</span>
+                            @if(($memberBaruBulanIni ?? 0) > 0)
+                                <span class="font-bold">📈 +{{ $memberBaruBulanIni }}</span>
+                                <span>member terdaftar bulan ini</span>
+                            @else
+                                <span>Member aktif terdaftar di sistem</span>
+                            @endif
                         </p>
                     </div>
                 </div>
@@ -194,7 +198,7 @@
                         </div>
                         <p class="text-[11px] text-slate-500 font-semibold mt-1 flex items-center gap-1">
                             <span class="w-2 h-2 rounded-full bg-amber-400"></span>
-                            <span>Bulan berjalan (Target tercapai 112%)</span>
+                            <span>Total klaim tercatat di sistem</span>
                         </p>
                     </div>
                 </div>
@@ -234,7 +238,7 @@
                             <span class="text-3xl font-black text-slate-900 font-mono">{{ number_format($totalPoinBeredar, 0, ',', '.') }}</span>
                         </div>
                         <p class="text-[11px] text-slate-500 font-semibold mt-1">
-                            <strong class="text-slate-700">Rp 1.485.000</strong> estimasi cadangan nilai reward
+                            Akumulasi saldo poin seluruh member aktif
                         </p>
                     </div>
                 </div>
@@ -259,7 +263,7 @@
                                 Program Hadiah Stamp Kunjungan &amp; Poin Cetak
                             </h2>
                             <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200">
-                                Aktif • Versi Bintaro 2024
+                                Aktif • Matahari Fotocopy 2026
                             </span>
                         </div>
                         <p class="text-xs text-slate-600 font-medium mt-0.5 max-w-4xl">
@@ -287,7 +291,7 @@
                             </div>
                         </div>
                         <div class="flex items-center justify-between text-[10px] text-slate-400 font-medium pt-3 mt-2 border-t border-slate-100">
-                            <span>Stok Hadiah: 48 pcs</span>
+                            <span>Tersedia di Kasir</span>
                             <span class="text-amber-600 font-bold">Instan di Kasir</span>
                         </div>
                     </div>
@@ -353,7 +357,7 @@
                             </div>
                         </div>
                         <div class="flex items-center justify-between text-[10px] text-slate-400 font-medium pt-3 mt-2 border-t border-slate-100">
-                            <span>Stok Flashdisk: 12 pcs</span>
+                            <span>Verifikasi di Kasir</span>
                             <span class="text-blue-600 font-bold">Reward Premium</span>
                         </div>
                     </div>
@@ -432,11 +436,11 @@
                                 <option value="id_asc" {{ $sort === 'id_asc' ? 'selected' : '' }}>Urut: ID Member Terlama</option>
                             </select>
 
-                            <button type="button" onclick="alert('Data member diekspor ke format CSV/Excel.')" class="p-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-600 transition" title="Export Member CSV">
+                            <a href="{{ route('admin.member.export') }}" class="p-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-600 transition inline-flex items-center justify-center" title="Export Member CSV">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
                                 </svg>
-                            </button>
+                            </a>
                         </div>
                     </div>
 
@@ -869,6 +873,9 @@
         </div>
     </div>
 
+    <!-- TOAST NOTIFICATION CONTAINER -->
+    <div id="memberToastContainer" class="fixed bottom-5 right-5 z-50 space-y-2 pointer-events-none"></div>
+
     <!-- ========================================== -->
     <!-- JAVASCRIPT LOGIC                           -->
     <!-- ========================================== -->
@@ -902,18 +909,41 @@
             window.location.href = `/admin/member/${id}`;
         }
 
+        function showMemberToast(message, type = 'info') {
+            const container = document.getElementById('memberToastContainer');
+            if (!container) return;
+            const toast = document.createElement('div');
+            const bgClass = type === 'error'
+                ? 'bg-rose-600 border-rose-500'
+                : 'bg-slate-900 border-slate-700';
+            toast.className = `px-4 py-2.5 rounded-xl shadow-lg border text-xs font-bold text-white transition-all transform duration-300 translate-y-2 opacity-0 pointer-events-auto flex items-center gap-2 ${bgClass}`;
+            toast.innerHTML = `<span>${type === 'error' ? '⚠️' : 'ℹ️'}</span><span>${message}</span>`;
+            container.appendChild(toast);
+
+            setTimeout(() => toast.classList.remove('translate-y-2', 'opacity-0'), 10);
+            setTimeout(() => {
+                toast.classList.add('translate-y-2', 'opacity-0');
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+
         function handleScanMember() {
             const input = document.getElementById('scannerInput');
+            const box = document.getElementById('scannerResultBox');
             const code = input.value.trim();
             if (!code) {
-                alert('Silakan masukkan ID Member atau nomor WhatsApp.');
+                if (box) {
+                    box.classList.remove('hidden');
+                    box.innerHTML = '<p class="text-rose-600 font-bold">Silakan masukkan ID Member atau nomor WhatsApp.</p>';
+                }
+                showMemberToast('Silakan masukkan ID Member atau nomor WhatsApp.', 'error');
+                input.focus();
                 return;
             }
 
             fetch(`{{ route('admin.member.scan-ajax') }}?code=` + encodeURIComponent(code))
                 .then(res => res.json())
                 .then(data => {
-                    const box = document.getElementById('scannerResultBox');
                     if (data.status === 'success') {
                         const m = data.member;
                         box.classList.remove('hidden');
@@ -942,8 +972,12 @@
                         box.innerHTML = `<p class="text-rose-600 font-bold">${data.message}</p>`;
                     }
                 })
-                .catch(err => {
-                    alert('Gagal mencari member.');
+                .catch(() => {
+                    if (box) {
+                        box.classList.remove('hidden');
+                        box.innerHTML = '<p class="text-rose-600 font-bold">Gagal mencari member. Silakan coba lagi.</p>';
+                    }
+                    showMemberToast('Gagal mencari member. Silakan coba lagi.', 'error');
                 });
         }
 

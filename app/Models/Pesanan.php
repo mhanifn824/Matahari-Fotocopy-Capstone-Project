@@ -28,11 +28,18 @@ class Pesanan extends Model
         'jenis_pesanan',
         'total_harga',
         'status_pesanan',
+        'stok_terpotong',
+        'poin_teralokasi',
         'metode_pembayaran',
         'kasir_nama',
         'volume_halaman',
         'kategori_layanan',
         'waktu_pesan',
+    ];
+
+    protected $attributes = [
+        'stok_terpotong' => false,
+        'poin_teralokasi' => false,
     ];
 
     protected function casts(): array
@@ -41,6 +48,8 @@ class Pesanan extends Model
             'total_harga' => 'decimal:2',
             'volume_halaman' => 'integer',
             'waktu_pesan' => 'datetime',
+            'stok_terpotong' => 'boolean',
+            'poin_teralokasi' => 'boolean',
         ];
     }
 

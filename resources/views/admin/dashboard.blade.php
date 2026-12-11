@@ -194,7 +194,15 @@
 
                         <div id="stat-pesanan-trend" class="text-xs mt-1 font-semibold flex items-center gap-1">
                             @if($stats['pesanan_hari_ini'] > 0)
-                                <span class="text-emerald-600">↗ +14% vs kemarin</span>
+                                @if(($stats['pesanan_trend_percent'] ?? null) !== null)
+                                    @if($stats['pesanan_trend_percent'] >= 0)
+                                        <span class="text-emerald-600">↗ +{{ $stats['pesanan_trend_percent'] }}% vs kemarin</span>
+                                    @else
+                                        <span class="text-rose-600">↘ {{ $stats['pesanan_trend_percent'] }}% vs kemarin</span>
+                                    @endif
+                                @else
+                                    <span class="text-slate-500">Data transaksi hari ini</span>
+                                @endif
                             @else
                                 <span class="text-slate-400">Belum ada pesanan hari ini</span>
                             @endif
@@ -454,7 +462,7 @@
                             <span class="text-amber-500 font-bold">🟧</span>
                             <span id="chart-peak-desc">
                                 @if($stats['pesanan_hari_ini'] > 0)
-                                    Puncak pesanan terjadi pukul 10:00 - 13:30 (Mahasiswa STAN & UIN)
+                                    Jam sibuk operasional: 19:00 - 21:00 WIB (Pelajar, Mahasiswa &amp; Pekerja Kantor)
                                 @else
                                     Sistem siap mendeteksi periode puncak pesanan (Peak Hours) transaksi harian
                                 @endif
@@ -1224,7 +1232,15 @@
                 document.getElementById('stat-pesanan-proses').textContent = `${stats.pesanan_proses} Proses`;
                 const trendEl = document.getElementById('stat-pesanan-trend');
                 if (stats.pesanan_hari_ini > 0) {
-                    trendEl.innerHTML = '<span class="text-emerald-600">↗ +14% vs kemarin</span>';
+                    if (stats.pesanan_trend_percent !== null && stats.pesanan_trend_percent !== undefined) {
+                        if (stats.pesanan_trend_percent >= 0) {
+                            trendEl.innerHTML = `<span class="text-emerald-600">↗ +${stats.pesanan_trend_percent}% vs kemarin</span>`;
+                        } else {
+                            trendEl.innerHTML = `<span class="text-rose-600">↘ ${stats.pesanan_trend_percent}% vs kemarin</span>`;
+                        }
+                    } else {
+                        trendEl.innerHTML = '<span class="text-slate-500">Data transaksi hari ini</span>';
+                    }
                 } else {
                     trendEl.innerHTML = '<span class="text-slate-400">Belum ada pesanan hari ini</span>';
                 }

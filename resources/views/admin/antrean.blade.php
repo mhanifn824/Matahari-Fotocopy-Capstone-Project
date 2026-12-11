@@ -687,10 +687,18 @@
                                         <td class="py-3.5 px-4 text-center whitespace-nowrap">
                                             <div class="flex items-center justify-center">
                                                 @if(!$isSelesai)
-                                                    <form action="{{ route('admin.antrean.action', $atk->antrean_id) }}" method="POST" onsubmit="return confirm('Konfirmasi bahwa barang ATK untuk nota {{ $pesanan?->nomor_nota }} sudah diserahkan ke pelanggan?')">
+                                                    <form id="atk-handover-form-{{ $atk->antrean_id }}" action="{{ route('admin.antrean.action', $atk->antrean_id) }}" method="POST">
                                                         @csrf
                                                         <input type="hidden" name="action" value="serahkan">
-                                                        <button type="submit" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-2xs transition flex items-center gap-1.5 whitespace-nowrap">
+                                                        <button
+                                                            type="button"
+                                                            data-form-id="atk-handover-form-{{ $atk->antrean_id }}"
+                                                            data-nota="{{ $pesanan?->nomor_nota ?? '#MF-'.str_pad((string)$atk->pesanan_id, 3, '0', STR_PAD_LEFT) }}"
+                                                            data-pelanggan="{{ $pesanan?->display_name ?? 'Pelanggan Toko' }}"
+                                                            data-items="{{ $pesanan?->spesifikasi ?? $pesanan?->display_judul ?? 'Pesanan ATK' }}"
+                                                            onclick="openModalKonfirmasiAmbilAtk(this)"
+                                                            class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-2xs transition flex items-center gap-1.5 whitespace-nowrap"
+                                                        >
                                                             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
                                                                 <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
                                                             </svg>
@@ -747,6 +755,48 @@
             </span>
         </footer>
 
+    </div>
+
+    <!-- MODAL KONFIRMASI PENYERAHAN BARANG ATK -->
+    <div id="modalKonfirmasiAmbilAtk" onclick="if (event.target === this) closeModalKonfirmasiAmbilAtk()" class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold text-base">
+                        ✓
+                    </div>
+                    <div>
+                        <h3 class="text-sm font-extrabold text-slate-900">Konfirmasi Penyerahan ATK</h3>
+                        <p class="text-[11px] text-slate-500">Pastikan barang sudah diterima pelanggan di loket</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeModalKonfirmasiAmbilAtk()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center text-xs font-bold transition">✕</button>
+            </div>
+            <div class="p-5 space-y-3 text-xs">
+                <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-slate-500 font-medium">Nomor Nota</span>
+                        <span id="atkConfirmNota" class="font-mono font-extrabold text-amber-700">-</span>
+                    </div>
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-slate-500 font-medium">Nama Pelanggan</span>
+                        <span id="atkConfirmPelanggan" class="font-bold text-slate-900 text-right">-</span>
+                    </div>
+                    <div class="pt-2 border-t border-slate-200/80">
+                        <span class="text-slate-500 font-medium block mb-1">Daftar Item ATK</span>
+                        <p id="atkConfirmItems" class="font-semibold text-slate-800 leading-relaxed">-</p>
+                    </div>
+                </div>
+            </div>
+            <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-100 flex items-center justify-end gap-2">
+                <button type="button" onclick="closeModalKonfirmasiAmbilAtk()" class="px-4 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 font-bold text-xs transition">
+                    Batal
+                </button>
+                <button type="button" id="btnConfirmAmbilAtk" onclick="submitKonfirmasiAmbilAtk()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-xs transition disabled:opacity-50 disabled:cursor-not-allowed">
+                    Ya, Sudah Diambil
+                </button>
+            </div>
+        </div>
     </div>
 
     <!-- TOAST NOTIFICATION CONTAINER -->
@@ -948,6 +998,53 @@
                 console.error("Antrean live poll error:", err);
             }
         }
+
+        // Modal Konfirmasi Penyerahan ATK
+        let pendingAtkHandoverFormId = null;
+
+        function openModalKonfirmasiAmbilAtk(btn) {
+            pendingAtkHandoverFormId = btn.getAttribute('data-form-id');
+            const notaEl = document.getElementById('atkConfirmNota');
+            const pelangganEl = document.getElementById('atkConfirmPelanggan');
+            const itemsEl = document.getElementById('atkConfirmItems');
+            const confirmBtn = document.getElementById('btnConfirmAmbilAtk');
+
+            if (notaEl) notaEl.textContent = btn.getAttribute('data-nota') || '-';
+            if (pelangganEl) pelangganEl.textContent = btn.getAttribute('data-pelanggan') || '-';
+            if (itemsEl) itemsEl.textContent = btn.getAttribute('data-items') || '-';
+            if (confirmBtn) {
+                confirmBtn.disabled = false;
+                confirmBtn.textContent = 'Ya, Sudah Diambil';
+            }
+
+            const modal = document.getElementById('modalKonfirmasiAmbilAtk');
+            if (modal) modal.classList.remove('hidden');
+        }
+
+        function closeModalKonfirmasiAmbilAtk() {
+            pendingAtkHandoverFormId = null;
+            const modal = document.getElementById('modalKonfirmasiAmbilAtk');
+            if (modal) modal.classList.add('hidden');
+        }
+
+        function submitKonfirmasiAmbilAtk() {
+            if (!pendingAtkHandoverFormId) return;
+            const form = document.getElementById(pendingAtkHandoverFormId);
+            const confirmBtn = document.getElementById('btnConfirmAmbilAtk');
+            if (!form) return;
+
+            if (confirmBtn) {
+                confirmBtn.disabled = true;
+                confirmBtn.textContent = 'Memproses...';
+            }
+            form.submit();
+        }
+
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                closeModalKonfirmasiAmbilAtk();
+            }
+        });
 
         // Start live polling every 5000ms
         setInterval(fetchAntreanLiveData, 5000);

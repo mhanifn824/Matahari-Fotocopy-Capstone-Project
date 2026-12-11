@@ -697,6 +697,36 @@
     </div>
 
     <!-- ========================================== -->
+    <!-- MODAL: KIRIM STRUK WHATSAPP                -->
+    <!-- ========================================== -->
+    <div id="whatsappReceiptModal" onclick="if (event.target === this) closeWhatsappReceiptModal()" class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full shadow-2xl border border-slate-200 overflow-hidden">
+            <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <span class="text-lg">💬</span>
+                    <h3 class="text-sm font-extrabold text-slate-900">Kirim Struk via WhatsApp</h3>
+                </div>
+                <button type="button" onclick="closeWhatsappReceiptModal()" class="text-slate-400 hover:text-slate-600 font-bold">✕</button>
+            </div>
+            <form onsubmit="submitWhatsappReceipt(event)" class="p-6 space-y-4 text-xs">
+                <div>
+                    <label for="waPhoneInput" class="block font-bold text-slate-700 mb-1">Nomor WhatsApp Pelanggan</label>
+                    <input type="text" id="waPhoneInput" placeholder="Contoh: 0812-3456-7890" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500 font-mono text-slate-800">
+                    <p id="waPhoneError" class="hidden text-[11px] font-semibold text-rose-600 mt-1">Masukkan nomor WhatsApp yang valid.</p>
+                </div>
+                <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+                    <button type="button" onclick="closeWhatsappReceiptModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 font-bold hover:bg-slate-50 transition">
+                        Batal
+                    </button>
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold transition shadow-xs">
+                        Kirim Struk
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
     <!-- TOAST NOTIFICATION CONTAINER               -->
     <!-- ========================================== -->
     <div id="toastContainer" class="fixed bottom-5 right-5 z-50 space-y-2 pointer-events-none"></div>
@@ -732,6 +762,7 @@
                     closeSuccessModal();
                     closeReceiptModal();
                     closeCustomerModal();
+                    closeWhatsappReceiptModal();
                 } else if (e.key === 'Enter' && !e.target.matches('input, textarea, select')) {
                     const succModal = document.getElementById('successModal');
                     if (succModal && !succModal.classList.contains('hidden')) {
@@ -1225,10 +1256,39 @@
         }
 
         function sendReceiptWhatsapp() {
-            const phone = currentCustomer.phone || prompt('Masukkan nomor WhatsApp pelanggan:');
-            if (phone) {
-                showToast(`Struk PDF berhasil dijadwalkan kirim ke WhatsApp ${phone}.`);
+            const existingPhone = (currentCustomer.phone || '').trim();
+            if (existingPhone && existingPhone !== '-') {
+                showToast(`Struk PDF berhasil dijadwalkan kirim ke WhatsApp ${existingPhone}.`);
+                return;
             }
+
+            const input = document.getElementById('waPhoneInput');
+            const errEl = document.getElementById('waPhoneError');
+            if (input) input.value = '';
+            if (errEl) errEl.classList.add('hidden');
+            const modal = document.getElementById('whatsappReceiptModal');
+            if (modal) modal.classList.remove('hidden');
+            if (input) setTimeout(() => input.focus(), 50);
+        }
+
+        function closeWhatsappReceiptModal() {
+            const modal = document.getElementById('whatsappReceiptModal');
+            if (modal) modal.classList.add('hidden');
+        }
+
+        function submitWhatsappReceipt(event) {
+            event.preventDefault();
+            const input = document.getElementById('waPhoneInput');
+            const errEl = document.getElementById('waPhoneError');
+            const phone = (input?.value || '').trim();
+            if (!phone) {
+                if (errEl) errEl.classList.remove('hidden');
+                return;
+            }
+            if (errEl) errEl.classList.add('hidden');
+            currentCustomer.phone = phone;
+            closeWhatsappReceiptModal();
+            showToast(`Struk PDF berhasil dijadwalkan kirim ke WhatsApp ${phone}.`);
         }
 
         function holdCurrentCart() {

@@ -8,7 +8,9 @@ use App\Models\ProdukLayanan;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class TimezoneTest extends TestCase
@@ -100,6 +102,7 @@ class TimezoneTest extends TestCase
 
     public function test_customer_online_order_records_waktu_pesan_and_tenggat_in_wib(): void
     {
+        Storage::fake('local');
         Carbon::setTestNow(Carbon::parse('2026-11-07 09:15:00', 'Asia/Jakarta'));
 
         $payload = [
@@ -109,6 +112,7 @@ class TimezoneTest extends TestCase
             'kuantitas' => 1,
             'jumlah_halaman' => 20,
             'metode_pembayaran' => 'qris',
+            'berkas' => UploadedFile::fake()->create('dokumen.pdf', 100, 'application/pdf'),
         ];
 
         $response = $this->actingAs($this->customer)->post(route('customer.order.store'), $payload);

@@ -187,6 +187,18 @@ class DatabaseSeeder extends Seeder
             });
         }
 
+        if (Schema::hasTable('pesanan') && ! Schema::hasColumn('pesanan', 'stok_terpotong')) {
+            Schema::table('pesanan', function (Blueprint $table) {
+                $table->boolean('stok_terpotong')->default(false)->after('status_pesanan');
+            });
+        }
+
+        if (Schema::hasTable('pesanan') && ! Schema::hasColumn('pesanan', 'poin_teralokasi')) {
+            Schema::table('pesanan', function (Blueprint $table) {
+                $table->boolean('poin_teralokasi')->default(false)->after('stok_terpotong');
+            });
+        }
+
         if (Schema::hasTable('antrean_mesin') && ! Schema::hasColumn('antrean_mesin', 'nama_mesin')) {
             Schema::table('antrean_mesin', function (Blueprint $table) {
                 $table->string('nama_mesin', 100)->nullable()->default('Mesin Konica 1');

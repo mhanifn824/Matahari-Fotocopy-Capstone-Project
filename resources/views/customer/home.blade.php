@@ -426,9 +426,9 @@
                             <span class="px-2 py-0.5 rounded text-[10px] font-extrabold bg-white/20 text-white font-mono">MEMBER BARU</span>
                             <span class="text-amber-300 text-sm">👑</span>
                         </div>
-                        <h4 class="font-extrabold text-white text-sm">Reward 500 Poin + Diskon Rp 25k</h4>
+                        <h4 class="font-extrabold text-white text-sm">Bonus 50 Poin Member Baru</h4>
                         <p class="text-[11px] text-blue-100 leading-relaxed">
-                            Klaim poin selamat datang &amp; potongan langsung untuk pemesanan pertama via website kami.
+                            Klaim 50 poin selamat datang otomatis saat pendaftaran akun pelanggan baru via website kami.
                         </p>
                     </div>
                     <div class="pt-4 mt-2 border-t border-white/10">
@@ -1136,9 +1136,26 @@
                                 Pilih Produk Layanan <span class="text-rose-500">*</span>
                             </label>
                             <div class="relative">
-                                <select name="produk_id" id="cust-prod-select" onchange="calculateCustPrice()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 text-xs font-semibold text-slate-700 bg-slate-50/50 hover:bg-white focus:bg-white transition appearance-none pr-8">
+                                <select name="produk_id" id="cust-prod-select" onchange="onCustPrintSelectionChange()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 text-xs font-semibold text-slate-700 bg-slate-50/50 hover:bg-white focus:bg-white transition appearance-none pr-8">
                                     @foreach($availableProducts as $prod)
-                                        <option value="{{ $prod->produk_id }}" data-price="{{ $prod->harga_dasar }}">{{ $prod->nama_item }} - Rp {{ number_format($prod->harga_dasar, 0, ',', '.') }}</option>
+                                        @php
+                                            $stokQty = $prod->stok_jumlah;
+                                            $stokSatuan = $prod->stok_satuan ?? '';
+                                            $stokIndicator = $stokQty !== null
+                                                ? ($stokQty <= 0 ? '[Stok Habis]' : "[Tersedia: {$stokQty} {$stokSatuan}]")
+                                                : '';
+                                        @endphp
+                                        <option
+                                            value="{{ $prod->produk_id }}"
+                                            data-price="{{ $prod->harga_dasar }}"
+                                            data-stok-kode="{{ $prod->stok_kode ?? '' }}"
+                                            data-stok-nama="{{ $prod->stok_nama ?? '' }}"
+                                            data-stok-jumlah="{{ $stokQty !== null ? $stokQty : '' }}"
+                                            data-stok-satuan="{{ $stokSatuan }}"
+                                            data-default-spec="{{ $prod->default_spesifikasi ?? $prod->nama_item }}"
+                                        >
+                                            {{ $prod->nama_item }} - Rp {{ number_format($prod->harga_dasar, 0, ',', '.') }}{{ $stokIndicator !== '' ? ' '.$stokIndicator : '' }}
+                                        </option>
                                     @endforeach
                                 </select>
                                 <div class="absolute right-3 top-3 pointer-events-none text-slate-400">
@@ -1148,11 +1165,49 @@
                         </div>
                     </div>
 
+                    <!-- Row 1b: Opsi Jilid / Finishing (Sinkron Manajemen Stok) -->
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1.5 text-xs">
+                            Opsi Jilid / Finishing
+                        </label>
+                        <div class="relative">
+                            <select name="opsi_finishing" id="cust-finishing-select" onchange="onCustPrintSelectionChange()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 text-xs font-semibold text-slate-700 bg-slate-50/50 hover:bg-white focus:bg-white transition appearance-none pr-8">
+                                @foreach($finishingOptions ?? [] as $fin)
+                                    <option
+                                        value="{{ $fin['key'] }}"
+                                        data-fee="{{ $fin['biaya_per_rangkap'] }}"
+                                        data-short-label="{{ $fin['short_label'] }}"
+                                        data-is-habis="{{ !empty($fin['is_habis']) ? '1' : '0' }}"
+                                        data-depleted-name="{{ $fin['depleted_material'] ?? '' }}"
+                                    >
+                                        {{ $fin['label'] }}{{ !empty($fin['stock_indicator']) ? ' '.$fin['stock_indicator'] : '' }}
+                                    </option>
+                                @endforeach
+                            </select>
+                            <div class="absolute right-3 top-3 pointer-events-none text-slate-400">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Stock Depletion Warning Banner (Inline) -->
+                    <div id="cust-stock-unavailable-banner" class="hidden rounded-2xl bg-amber-50 border border-amber-300/90 p-3 text-xs text-amber-900">
+                        <div class="flex items-start gap-2.5">
+                            <span class="text-base leading-none shrink-0 mt-0.5">⚠️</span>
+                            <div>
+                                <p class="font-extrabold text-amber-950 text-xs">Stok Bahan Sedang Habis</p>
+                                <p id="cust-stock-unavailable-desc" class="text-[11px] text-amber-800 mt-0.5 leading-relaxed">
+                                    Bahan baku untuk layanan ini sedang kosong di toko. Silakan pilih jenis kertas atau opsi finishing lain.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+
                     <!-- Row 2: Modern Upload Dropzone Card -->
                     <div>
                         <div class="flex items-center justify-between mb-1.5">
-                            <label class="font-bold text-slate-700 text-xs">Upload Berkas PDF / Dokumen</label>
-                            <span class="text-[11px] text-slate-400 font-medium">Opsional jika ATK</span>
+                            <label class="font-bold text-slate-700 text-xs">Upload Berkas PDF / Dokumen <span class="text-rose-500">*</span></label>
+                            <span class="text-[11px] text-rose-500 font-semibold">Wajib untuk Pesanan Cetak</span>
                         </div>
                         
                         <div id="dropzone-cust-file" onclick="document.getElementById('cust-file-input').click()" class="border-2 border-dashed border-blue-200 hover:border-blue-400 bg-blue-50/30 hover:bg-blue-50/60 rounded-2xl p-4 sm:p-5 min-h-[112px] flex flex-col justify-center text-center cursor-pointer transition group relative">
@@ -1275,6 +1330,10 @@
                                 <span class="text-[10px] text-slate-400 block font-semibold leading-tight">Rangkap</span>
                                 <span id="cust-breakdown-qty" class="font-mono font-black text-slate-800 text-xs mt-0.5 block">1 Buku</span>
                             </div>
+                        </div>
+                        <div id="cust-breakdown-finishing-row" class="hidden flex items-center justify-between px-3 py-1.5 rounded-xl bg-white border border-blue-100/90 text-[11px] font-semibold text-slate-700">
+                            <span id="cust-breakdown-finishing-label">Tambahan Finishing</span>
+                            <span id="cust-breakdown-finishing-subtotal" class="font-mono font-extrabold text-blue-700">+Rp 0</span>
                         </div>
                     </div>
 
@@ -1497,13 +1556,38 @@
     </div>
 
     <!-- Cart Toast Notification -->
-    <div id="cartToast" class="fixed top-20 left-4 right-4 sm:left-auto sm:right-8 z-50 transform -translate-y-4 opacity-0 pointer-events-none transition-all duration-300">
-        <div class="flex items-center justify-between sm:justify-start gap-3 px-4 py-3 bg-slate-900/95 backdrop-blur-md text-white rounded-2xl shadow-2xl border border-slate-700 text-xs font-semibold">
+    <div id="cartToast" class="fixed top-20 left-4 right-4 sm:left-auto sm:right-8 z-[70] transform -translate-y-4 opacity-0 pointer-events-none transition-all duration-300">
+        <div id="cartToastBox" class="flex items-center justify-between sm:justify-start gap-3 px-4 py-3 bg-slate-900/95 backdrop-blur-md text-white rounded-2xl shadow-2xl border border-slate-700 text-xs font-semibold">
             <div class="flex items-center gap-2.5 min-w-0">
-                <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
-                <span id="cartToastMsg" class="truncate">Item berhasil ditambahkan ke keranjang!</span>
+                <span id="cartToastDot" class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
+                <span id="cartToastMsg" class="leading-snug">Item berhasil ditambahkan ke keranjang!</span>
             </div>
-            <button type="button" onclick="openCartModal()" class="ml-2 px-3 py-1.5 min-h-[36px] bg-blue-600 hover:bg-blue-500 text-white text-[11px] font-bold rounded-xl transition shadow-xs shrink-0">Lihat Keranjang</button>
+            <button type="button" id="cartToastActionBtn" onclick="openCartModal()" class="ml-2 px-3 py-1.5 min-h-[36px] bg-blue-600 hover:bg-blue-500 text-white text-[11px] font-bold rounded-xl transition shadow-xs shrink-0">Lihat Keranjang</button>
+        </div>
+    </div>
+
+    <!-- ======================================================== -->
+    <!-- MODAL KONFIRMASI KUSTOM KERANJANG ATK (z-[60])           -->
+    <!-- ======================================================== -->
+    <div id="modalCartConfirm" onclick="if (event.target === this) closeCartConfirmModal()" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-[60] hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-5 sm:p-6 shadow-2xl border border-slate-100 space-y-4">
+            <div class="flex items-start gap-3">
+                <div class="w-10 h-10 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center text-lg shrink-0">
+                    🗑️
+                </div>
+                <div class="min-w-0">
+                    <h3 id="cartConfirmTitle" class="font-black text-slate-900 text-sm sm:text-base">Konfirmasi Hapus</h3>
+                    <p id="cartConfirmMessage" class="text-xs text-slate-500 mt-1 leading-relaxed">Apakah Anda yakin ingin melanjutkan tindakan ini?</p>
+                </div>
+            </div>
+            <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+                <button type="button" onclick="closeCartConfirmModal()" class="min-h-[44px] px-4 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-600 text-xs font-bold transition">
+                    Batal
+                </button>
+                <button type="button" id="btnConfirmCartAction" onclick="executeCartConfirmAction()" class="min-h-[44px] px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-xs transition">
+                    Ya, Hapus
+                </button>
+            </div>
         </div>
     </div>
 
@@ -1591,8 +1675,70 @@
     <!-- JAVASCRIPT LOGIC                                         -->
     <!-- ======================================================== -->
     <script>
+        let lastAutoPrintSpec = '';
+
+        function buildAutoPrintSpec() {
+            const prodSelect = document.getElementById('cust-prod-select');
+            const finSelect = document.getElementById('cust-finishing-select');
+            const prodOpt = prodSelect ? prodSelect.options[prodSelect.selectedIndex] : null;
+            const finOpt = finSelect ? finSelect.options[finSelect.selectedIndex] : null;
+
+            const baseSpec = (prodOpt && prodOpt.getAttribute('data-default-spec')) || 'HVS A4 70gr • Hitam Putih';
+            const finKey = finSelect ? finSelect.value : 'tanpa_jilid';
+            const finShort = (finOpt && finOpt.getAttribute('data-short-label')) || '';
+
+            return (finKey && finKey !== 'tanpa_jilid' && finShort)
+                ? `${baseSpec} • ${finShort}`
+                : baseSpec;
+        }
+
+        function syncCustPrintSpecification(forceReplace = false) {
+            const specInput = document.getElementById('orderModalSpesifikasi');
+            if (!specInput) return;
+            const nextAutoSpec = buildAutoPrintSpec();
+            const currentVal = (specInput.value || '').trim();
+
+            if (forceReplace || currentVal === '' || currentVal === lastAutoPrintSpec) {
+                specInput.value = nextAutoSpec;
+            } else if (lastAutoPrintSpec && currentVal.startsWith(lastAutoPrintSpec)) {
+                const extraNote = currentVal.slice(lastAutoPrintSpec.length);
+                specInput.value = nextAutoSpec + extraNote;
+            }
+            lastAutoPrintSpec = nextAutoSpec;
+        }
+
+        function getCustSelectedStockBlockReason() {
+            const prodSelect = document.getElementById('cust-prod-select');
+            const finSelect = document.getElementById('cust-finishing-select');
+
+            if (prodSelect && prodSelect.selectedIndex >= 0) {
+                const prodOpt = prodSelect.options[prodSelect.selectedIndex];
+                const rawQty = prodOpt.getAttribute('data-stok-jumlah');
+                const stokNama = prodOpt.getAttribute('data-stok-nama') || 'bahan kertas';
+                if (rawQty !== null && rawQty !== '' && parseInt(rawQty, 10) <= 0) {
+                    return `Stok bahan utama "${stokNama}" sedang habis (0). Silakan pilih layanan cetak dengan kertas lain.`;
+                }
+            }
+
+            if (finSelect && finSelect.selectedIndex >= 0) {
+                const finOpt = finSelect.options[finSelect.selectedIndex];
+                if (finOpt.getAttribute('data-is-habis') === '1') {
+                    const depName = finOpt.getAttribute('data-depleted-name') || 'bahan finishing';
+                    return `Stok bahan finishing "${depName}" sedang habis (0). Silakan pilih opsi jilid/finishing lain.`;
+                }
+            }
+
+            return null;
+        }
+
+        function onCustPrintSelectionChange() {
+            syncCustPrintSpecification(false);
+            calculateCustPrice();
+        }
+
         function openCustomerOrderModal() {
             document.getElementById('modalCustomerOrder').classList.remove('hidden');
+            syncCustPrintSpecification(false);
             calculateCustPrice();
         }
         function closeCustomerOrderModal() {
@@ -1637,22 +1783,33 @@
         function validateCustQtyAgainstStock() {
             const qtyInput = getCustQtyInput();
             const errorEl = document.getElementById('cust-qty-error');
+            const stockBanner = document.getElementById('cust-stock-unavailable-banner');
+            const stockDesc = document.getElementById('cust-stock-unavailable-desc');
             const submitBtn = document.getElementById('cust-submit-btn');
             if (!qtyInput) return;
 
             const qty = parseInt(qtyInput.value || 1);
-            if (currentModalMaxStock !== null && qty > currentModalMaxStock) {
+            const blockReason = getCustSelectedStockBlockReason();
+            const exceedsQty = (currentModalMaxStock !== null && qty > currentModalMaxStock);
+
+            if (blockReason) {
+                if (stockDesc) stockDesc.textContent = blockReason;
+                if (stockBanner) stockBanner.classList.remove('hidden');
+            } else {
+                if (stockBanner) stockBanner.classList.add('hidden');
+            }
+
+            if (exceedsQty) {
                 if (errorEl) errorEl.classList.remove('hidden');
-                if (submitBtn) {
-                    submitBtn.disabled = true;
-                    submitBtn.classList.add('opacity-50', 'cursor-not-allowed', 'pointer-events-none');
-                }
             } else {
                 if (errorEl) errorEl.classList.add('hidden');
-                if (submitBtn) {
-                    submitBtn.disabled = false;
-                    submitBtn.classList.remove('opacity-50', 'cursor-not-allowed', 'pointer-events-none');
-                }
+            }
+
+            if (submitBtn) {
+                const shouldDisable = Boolean(blockReason || exceedsQty);
+                submitBtn.disabled = shouldDisable;
+                submitBtn.classList.toggle('opacity-50', shouldDisable);
+                submitBtn.classList.toggle('cursor-not-allowed', shouldDisable);
             }
         }
 
@@ -1783,12 +1940,18 @@
             const select = document.getElementById('cust-prod-select');
             if (!select) return;
             const price = parseFloat(select.options[select.selectedIndex]?.getAttribute('data-price') || 300);
+            const finSelect = document.getElementById('cust-finishing-select');
+            const finOpt = finSelect ? finSelect.options[finSelect.selectedIndex] : null;
+            const finishingFee = parseFloat(finOpt?.getAttribute('data-fee') || 0);
+            const finishingShort = finOpt?.getAttribute('data-short-label') || 'Finishing';
+
             const pagesInput = document.getElementById('cust-pages');
             const qtyInput = getCustQtyInput();
 
             const pages = Math.max(1, parseInt(pagesInput?.value || detectedPdfPages || 1));
             const qty = Math.max(1, parseInt(qtyInput?.value || 1));
-            const total = pages * price * qty;
+            const finishingSubtotal = finishingFee * qty;
+            const total = (pages * price * qty) + finishingSubtotal;
 
             const formattedPrice = new Intl.NumberFormat('id-ID').format(price);
             const formattedTotal = new Intl.NumberFormat('id-ID').format(total);
@@ -1807,11 +1970,26 @@
             const breakdownPrice = document.getElementById('cust-breakdown-price');
             const breakdownQty = document.getElementById('cust-breakdown-qty');
             const totalLembarBadge = document.getElementById('cust-formula-total-lembar');
+            const finRow = document.getElementById('cust-breakdown-finishing-row');
+            const finLabelEl = document.getElementById('cust-breakdown-finishing-label');
+            const finSubtotalEl = document.getElementById('cust-breakdown-finishing-subtotal');
 
             if (breakdownPages) breakdownPages.textContent = `${pages} Hal`;
             if (breakdownPrice) breakdownPrice.textContent = `Rp ${formattedPrice}`;
             if (breakdownQty) breakdownQty.textContent = `${qty} ${qty > 1 ? 'Rangkap' : 'Buku'}`;
             if (totalLembarBadge) totalLembarBadge.textContent = `Total ${pages * qty} Lembar Cetak`;
+
+            if (finRow) {
+                if (finishingFee > 0) {
+                    const formattedFee = new Intl.NumberFormat('id-ID').format(finishingFee);
+                    const formattedFinSub = new Intl.NumberFormat('id-ID').format(finishingSubtotal);
+                    if (finLabelEl) finLabelEl.textContent = `+ ${finishingShort} (Rp ${formattedFee} × ${qty} rangkap)`;
+                    if (finSubtotalEl) finSubtotalEl.textContent = `+Rp ${formattedFinSub}`;
+                    finRow.classList.remove('hidden');
+                } else {
+                    finRow.classList.add('hidden');
+                }
+            }
 
             validateCustQtyAgainstStock();
         }
@@ -1825,7 +2003,10 @@
                 qtyInput.value = 1;
                 qtyInput.removeAttribute('max');
             }
+            const finSelect = document.getElementById('cust-finishing-select');
+            if (finSelect) finSelect.value = 'tanpa_jilid';
             currentModalMaxStock = null;
+            lastAutoPrintSpec = '';
             const stockBadge = document.getElementById('cust-stock-badge');
             if (stockBadge) {
                 stockBadge.textContent = '';
@@ -1933,7 +2114,7 @@
 
         function addToCart(stokId, namaItem, hargaSatuan, satuan, maxStok = 999, gambarUrl = '') {
             if (maxStok !== null && Number(maxStok) <= 0) {
-                alert('Maaf, stok item ' + namaItem + ' sedang kosong.');
+                showCartToast('Maaf, stok item ' + namaItem + ' sedang kosong.', 'error');
                 return false;
             }
 
@@ -1944,7 +2125,7 @@
                 const currentQty = parseInt(cart[existingIndex].kuantitas) || 1;
                 const max = Number(cart[existingIndex].max_stok) || 999;
                 if (currentQty >= max) {
-                    alert(`Jumlah ${namaItem} di keranjang sudah mencapai batas stok yang tersedia (${max} ${satuan}).`);
+                    showCartToast(`Jumlah ${namaItem} di keranjang sudah mencapai batas stok yang tersedia (${max} ${satuan}).`, 'error');
                     return false;
                 }
                 cart[existingIndex].kuantitas = currentQty + 1;
@@ -1973,6 +2154,36 @@
             openCartModal();
         }
 
+        let pendingCartConfirmCallback = null;
+
+        function openCartConfirmModal(title, message, confirmLabel, onConfirm) {
+            const modal = document.getElementById('modalCartConfirm');
+            const titleEl = document.getElementById('cartConfirmTitle');
+            const msgEl = document.getElementById('cartConfirmMessage');
+            const btnEl = document.getElementById('btnConfirmCartAction');
+
+            if (titleEl) titleEl.textContent = title;
+            if (msgEl) msgEl.textContent = message;
+            if (btnEl) btnEl.textContent = confirmLabel || 'Ya, Lanjutkan';
+            pendingCartConfirmCallback = onConfirm;
+
+            if (modal) modal.classList.remove('hidden');
+        }
+
+        function closeCartConfirmModal() {
+            pendingCartConfirmCallback = null;
+            const modal = document.getElementById('modalCartConfirm');
+            if (modal) modal.classList.add('hidden');
+        }
+
+        function executeCartConfirmAction() {
+            const cb = pendingCartConfirmCallback;
+            closeCartConfirmModal();
+            if (typeof cb === 'function') {
+                cb();
+            }
+        }
+
         function updateCartItemQty(stokId, delta) {
             const cart = getCart();
             const index = cart.findIndex(item => Number(item.stok_id) === Number(stokId));
@@ -1983,13 +2194,18 @@
             const max = Number(cart[index].max_stok) || 999;
 
             if (next <= 0) {
-                if (confirm(`Hapus "${cart[index].nama_item}" dari keranjang belanja?`)) {
-                    cart.splice(index, 1);
-                } else {
-                    return;
-                }
+                const targetName = cart[index].nama_item;
+                openCartConfirmModal(
+                    'Hapus Item Keranjang?',
+                    `Hapus "${targetName}" dari keranjang belanja ATK Anda?`,
+                    'Ya, Hapus Item',
+                    function() {
+                        removeCartItem(stokId);
+                    }
+                );
+                return;
             } else if (next > max) {
-                alert(`Maksimal pesanan untuk item ini adalah ${max} ${cart[index].satuan || 'Pcs'} sesuai stok toko.`);
+                showCartToast(`Maksimal pesanan untuk item ini adalah ${max} ${cart[index].satuan || 'Pcs'} sesuai stok toko.`, 'error');
                 return;
             } else {
                 cart[index].kuantitas = next;
@@ -2007,7 +2223,7 @@
                 cart.splice(index, 1);
                 saveCart(cart);
                 renderCartUI();
-                showCartToast('Item dihapus dari keranjang.');
+                showCartToast('Item dihapus dari keranjang.', 'info');
             }
         }
 
@@ -2017,10 +2233,15 @@
         }
 
         function clearCartConfirm() {
-            if (confirm('Apakah Anda yakin ingin mengosongkan keranjang belanja ATK?')) {
-                clearCart();
-                showCartToast('Keranjang telah dikosongkan.');
-            }
+            openCartConfirmModal(
+                'Kosongkan Keranjang ATK?',
+                'Apakah Anda yakin ingin menghapus seluruh item di dalam keranjang belanja ATK?',
+                'Ya, Kosongkan',
+                function() {
+                    clearCart();
+                    showCartToast('Keranjang telah dikosongkan.', 'info');
+                }
+            );
         }
 
         function openCartModal() {
@@ -2155,12 +2376,37 @@
         }
 
         let toastTimeout = null;
-        function showCartToast(msg) {
+        function showCartToast(msg, type = 'success') {
             const toast = document.getElementById('cartToast');
+            const toastBox = document.getElementById('cartToastBox');
+            const toastDot = document.getElementById('cartToastDot');
             const toastMsg = document.getElementById('cartToastMsg');
+            const actionBtn = document.getElementById('cartToastActionBtn');
             if (!toast) return;
 
             if (toastMsg) toastMsg.textContent = msg;
+
+            if (toastBox) {
+                toastBox.classList.remove('bg-slate-900/95', 'border-slate-700', 'bg-rose-700/95', 'border-rose-500');
+                if (type === 'error') {
+                    toastBox.classList.add('bg-rose-700/95', 'border-rose-500');
+                } else {
+                    toastBox.classList.add('bg-slate-900/95', 'border-slate-700');
+                }
+            }
+
+            if (toastDot) {
+                toastDot.classList.remove('bg-emerald-400', 'bg-amber-300', 'bg-blue-400');
+                toastDot.classList.add(type === 'error' ? 'bg-amber-300' : (type === 'info' ? 'bg-blue-400' : 'bg-emerald-400'));
+            }
+
+            if (actionBtn) {
+                if (type === 'success') {
+                    actionBtn.classList.remove('hidden');
+                } else {
+                    actionBtn.classList.add('hidden');
+                }
+            }
 
             toast.classList.remove('opacity-0', 'pointer-events-none', '-translate-y-4');
             toast.classList.add('opacity-100', 'translate-y-0');
@@ -2169,14 +2415,14 @@
             toastTimeout = setTimeout(() => {
                 toast.classList.remove('opacity-100', 'translate-y-0');
                 toast.classList.add('opacity-0', 'pointer-events-none', '-translate-y-4');
-            }, 3000);
+            }, 3500);
         }
 
         function handleCartCheckout(e) {
             e.preventDefault();
             const cart = getCart();
             if (cart.length === 0) {
-                alert('Keranjang belanja Anda masih kosong.');
+                showCartToast('Keranjang belanja Anda masih kosong.', 'error');
                 return;
             }
 
@@ -2217,7 +2463,7 @@
                     // Tampilkan Notifikasi Pop-up Pesanan Berhasil
                     showOrderSuccessModal(result.data);
                 } else {
-                    alert(result.data.message || 'Terjadi kesalahan saat membuat pesanan ATK. Silakan periksa kembali keranjang Anda.');
+                    showCartToast(result.data.message || 'Terjadi kesalahan saat membuat pesanan ATK. Silakan periksa kembali keranjang Anda.', 'error');
                     if (btn) {
                         btn.disabled = false;
                         if (btnText) btnText.textContent = 'Pesan & Checkout ATK Sekarang';
@@ -2227,7 +2473,7 @@
             })
             .catch(err => {
                 console.error('Checkout error:', err);
-                alert('Mengarahkan pemrosesan checkout pesanan...');
+                showCartToast('Mengarahkan pemrosesan checkout pesanan...', 'info');
                 form.action = '{{ route("customer.cart.checkout") }}';
                 form.method = 'POST';
                 form.submit();
@@ -2574,12 +2820,38 @@
                 }, false);
             }
 
-            // Validasi berkas saat form #custOrderForm disubmit
+            // Validasi berkas & stok saat form #custOrderForm disubmit
             const custOrderForm = document.getElementById('custOrderForm');
             if (custOrderForm) {
                 custOrderForm.addEventListener('submit', function(e) {
+                    const blockReason = getCustSelectedStockBlockReason();
+                    if (blockReason) {
+                        e.preventDefault();
+                        const stockBanner = document.getElementById('cust-stock-unavailable-banner');
+                        const stockDesc = document.getElementById('cust-stock-unavailable-desc');
+                        if (stockDesc) stockDesc.textContent = blockReason;
+                        if (stockBanner) {
+                            stockBanner.classList.remove('hidden');
+                            stockBanner.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                        }
+                        return false;
+                    }
+
                     const input = document.getElementById('cust-file-input');
-                    const file = input && input.files && input.files[0];
+                    if (!input || !input.files || input.files.length === 0) {
+                        e.preventDefault();
+                        showCustFileError(
+                            'Berkas Dokumen Wajib Diunggah',
+                            'Silakan unggah file dokumen cetak Anda (PDF, DOC, DOCX, JPG, atau PNG maks. 20 MB) sebelum mengirim pesanan. Untuk pembelian ATK tanpa berkas, gunakan menu Katalog ATK.'
+                        );
+                        const errBanner = document.getElementById('cust-file-error-banner');
+                        if (errBanner) {
+                            errBanner.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                        }
+                        return false;
+                    }
+
+                    const file = input.files[0];
                     if (file) {
                         const sizeFormatted = (file.size / 1024 / 1024 >= 1)
                             ? (file.size / 1024 / 1024).toFixed(1) + ' MB'
@@ -2592,6 +2864,10 @@
                                 `Berkas yang dipilih berukuran ${sizeFormatted}. Kapasitas maksimal dokumen cetak yang diizinkan adalah 20 MB.`
                             );
                             resetCustFilePlaceholderState(input);
+                            const errBanner = document.getElementById('cust-file-error-banner');
+                            if (errBanner) {
+                                errBanner.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                            }
                             return false;
                         }
                         const ext = file.name.includes('.') ? file.name.split('.').pop().toLowerCase() : '';
@@ -2602,6 +2878,10 @@
                                 `Format .${ext} tidak dapat diproses untuk fotokopi/cetak. Silakan unggah dokumen PDF, Word (.doc/.docx), atau gambar (.jpg/.png).`
                             );
                             resetCustFilePlaceholderState(input);
+                            const errBanner = document.getElementById('cust-file-error-banner');
+                            if (errBanner) {
+                                errBanner.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                            }
                             return false;
                         }
                     }
@@ -2645,6 +2925,12 @@
                 }
             });
         }
+
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                closeCartConfirmModal();
+            }
+        });
 
         // Auto polling every 15 seconds so customer sees status updates in real time
         setInterval(() => {

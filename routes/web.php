@@ -63,9 +63,11 @@ Route::middleware(['auth', 'admin.only'])->prefix('admin')->name('admin.')->grou
     Route::get('/stok', [DashboardController::class, 'stokIndex'])->name('stok.index');
     Route::get('/stok/mutasi', [DashboardController::class, 'stokMutasiIndex'])->name('stok.mutasi');
     Route::get('/stok/live-data', [DashboardController::class, 'stokLiveData'])->name('stok.live-data');
+    Route::get('/stok/export', [DashboardController::class, 'stokExport'])->name('stok.export');
     Route::post('/stok/catat-masuk', [DashboardController::class, 'storeBahanMasuk'])->name('stok.catat-masuk');
     Route::post('/stok/tambah-item', [DashboardController::class, 'storeTambahItemBaru'])->name('stok.tambah-item');
     Route::post('/stok/{stok}/quick-add', [DashboardController::class, 'quickAddStok'])->name('stok.quick-add');
+    Route::post('/stok/{stok}/batas-minimum', [DashboardController::class, 'updateBatasMinimum'])->name('stok.update-min');
 
     // Data Member & Program Hadiah Kunjungan Routes
     Route::get('/member', [DashboardController::class, 'memberIndex'])->name('member.index');
@@ -74,6 +76,7 @@ Route::middleware(['auth', 'admin.only'])->prefix('admin')->name('admin.')->grou
     Route::get('/member/scan-ajax', [DashboardController::class, 'scanMemberAjax'])->name('member.scan-ajax');
     Route::post('/member/update-program-hadiah', [DashboardController::class, 'updateProgramHadiahConfig'])->name('member.update-program-hadiah');
     Route::get('/member/riwayat-klaim', [DashboardController::class, 'memberRiwayatKlaimIndex'])->name('member.riwayat-klaim');
+    Route::get('/member/export', [DashboardController::class, 'memberExport'])->name('member.export');
     Route::get('/member/{pelanggan}', [DashboardController::class, 'memberDetail'])->name('member.detail');
     Route::post('/member/{pelanggan}/tambah-poin', [DashboardController::class, 'memberTambahPoin'])->name('member.tambah-poin');
     Route::post('/member/{pelanggan}/tukar-poin', [DashboardController::class, 'memberTukarPoin'])->name('member.tukar-poin');

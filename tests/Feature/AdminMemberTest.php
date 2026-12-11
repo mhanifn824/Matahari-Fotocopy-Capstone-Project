@@ -231,4 +231,79 @@ class AdminMemberTest extends TestCase
         $p5 = new Pesanan(['pelanggan_id' => $pelanggan->pelanggan_id, 'total_harga' => 35000]);
         $this->assertSame(4, $method->invoke($controller, $p5));
     }
+
+    public function test_paid_member_transaction_increments_visits_spending_and_updates_loyalty_tier_once(): void
+    {
+        $pelanggan = Pelanggan::create([
+            'user_id' => $this->customer->user_id,
+            'kode_member' => 'MTH-TIER-01',
+            'kategori_member' => 'Member Umum',
+            'saldo_poin' => 10,
+            'total_kunjungan' => 4,
+            'total_belanja' => 100000,
+            'loyalty_tier' => 'Pemula',
+        ]);
+
+        $response = $this->actingAs($this->admin)->postJson(route('admin.walkin.checkout'), [
+            'nama_pemesan' => $this->customer->nama,
+            'tipe_pelanggan' => 'Member Umum',
+            'pelanggan_id' => $pelanggan->pelanggan_id,
+            'items' => [
+                [
+                    'nama_item' => 'Print Dokumen A4 H/P',
+                    'kuantitas' => 50,
+                    'harga_satuan' => 500,
+                    'sub_total' => 25000,
+                ],
+            ],
+            'subtotal' => 25000,
+            'diskon' => 0,
+            'total_harga' => 25000,
+            'metode_pembayaran' => 'QRIS',
+        ]);
+
+        $response->assertStatus(200);
+
+        $pelanggan->refresh();
+        $this->assertSame(13, $pelanggan->saldo_poin); // 10 + 3 poin (> 20k)
+        $this->assertSame(5, $pelanggan->total_kunjungan); // 4 + 1 kunjungan
+        $this->assertEquals(125000.0, (float) $pelanggan->total_belanja);
+        $this->assertSame('Reguler', $pelanggan->loyalty_tier); // 5 >= 5 => Reguler
+        $this->assertNotNull($pelanggan->terakhir_kunjungan);
+
+        $pesanan = Pesanan::where('pelanggan_id', $pelanggan->pelanggan_id)->latest('pesanan_id')->firstOrFail();
+        $this->assertTrue($pesanan->poin_teralokasi);
+
+        // Calling allocation a second time for the same Pesanan must be idempotent (return 0)
+        $controller = app(DashboardController::class);
+        $method = new ReflectionMethod(DashboardController::class, 'allocateLoyaltyPointsForOrder');
+        $this->assertSame(0, $method->invoke($controller, $pesanan));
+        $this->assertSame(13, $pelanggan->fresh()->saldo_poin);
+        $this->assertSame(5, $pelanggan->fresh()->total_kunjungan);
+    }
+
+    public function test_admin_can_export_members_as_csv(): void
+    {
+        Pelanggan::create([
+            'user_id' => $this->customer->user_id,
+            'kode_member' => 'MTH-EXP-01',
+            'kategori_member' => 'Mahasiswa UPJ/STAN',
+            'saldo_poin' => 120,
+            'total_kunjungan' => 12,
+            'total_belanja' => 275000,
+            'loyalty_tier' => 'Emas',
+        ]);
+
+        $response = $this->actingAs($this->admin)->get(route('admin.member.export'));
+
+        $response->assertStatus(200);
+        $this->assertStringContainsString('text/csv', (string) $response->headers->get('Content-Type'));
+        $this->assertStringContainsString('attachment; filename=Data_Member_Matahari_Fotocopy_', (string) $response->headers->get('Content-Disposition'));
+
+        $csvContent = $response->streamedContent();
+        $this->assertStringContainsString('Kode Member', $csvContent);
+        $this->assertStringContainsString('MTH-EXP-01', $csvContent);
+        $this->assertStringContainsString('Rian Pratama', $csvContent);
+        $this->assertStringContainsString('Emas', $csvContent);
+    }
 }

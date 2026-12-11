@@ -189,7 +189,7 @@
                         </div>
                         <p class="text-[11px] text-blue-600 font-semibold mt-1 flex items-center gap-1">
                             <span>✓</span>
-                            <span>4 Kategori Material Operasional</span>
+                            <span>{{ max(1, count($categories) - 1) }} Kategori Material Operasional</span>
                         </p>
                     </div>
                 </div>
@@ -280,14 +280,14 @@
                     <!-- Dropdown Kategori -->
                     <select id="filterKategori" onchange="applyFilters()" class="bg-white border border-slate-200 text-xs font-semibold text-slate-700 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-amber-500">
                         @foreach($categories as $cat)
-                        <option value="{{ $cat }}">{{ $cat }}</option>
+                        <option value="{{ $cat }}" @selected(request('kategori') === $cat)>{{ $cat }}</option>
                         @endforeach
                     </select>
 
                     <!-- Dropdown Status -->
                     <select id="filterStatus" onchange="applyFilters()" class="bg-white border border-slate-200 text-xs font-semibold text-slate-700 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-amber-500">
                         @foreach($statuses as $st)
-                        <option value="{{ $st }}">{{ $st }}</option>
+                        <option value="{{ $st }}" @selected(request('status') === $st)>{{ $st }}</option>
                         @endforeach
                     </select>
 
@@ -387,7 +387,7 @@
                                         <button type="button" onclick="quickAddStockModal({{ $item->stok_id }}, '{{ addslashes($item->nama_bahan) }}', '{{ $item->satuan }}')" class="bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs px-2.5 py-1 rounded-lg transition shadow-2xs">
                                             + Stok
                                         </button>
-                                        <button type="button" onclick="editStockModal({{ $item->stok_id }}, '{{ addslashes($item->nama_bahan) }}', {{ $item->jumlah_stok }}, {{ $item->batas_minimum }})" class="p-1 rounded-lg border border-slate-200 text-slate-400 hover:text-slate-800 hover:bg-slate-100 transition">
+                                        <button type="button" onclick="editStockModal({{ $item->stok_id }}, '{{ addslashes($item->nama_bahan) }}', {{ $item->jumlah_stok }}, {{ $item->batas_minimum }}, '{{ addslashes($item->satuan) }}')" class="p-1 rounded-lg border border-slate-200 text-slate-400 hover:text-slate-800 hover:bg-slate-100 transition" title="Ubah Batas Minimum">
                                             ✏️
                                         </button>
                                     </div>
@@ -484,7 +484,7 @@
                     <label class="block font-bold text-slate-700 mb-1">Pilih Item Bahan Baku</label>
                     <select name="stok_id" id="catatStokSelect" required class="w-full px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-amber-500 font-medium">
                         @foreach(App\Models\InventarisStok::orderBy('nama_bahan', 'asc')->get() as $stk)
-                        <option value="{{ $stk->stok_id }}">{{ $stk->display_kode }} - {{ $stk->nama_bahan }} (Saat ini: {{ $stk->jumlah_stok }} {{ $stk->satuan }})</option>
+                        <option value="{{ $stk->stok_id }}" data-satuan="{{ $stk->satuan }}">{{ $stk->display_kode }} - {{ $stk->nama_bahan }} (Saat ini: {{ $stk->jumlah_stok }} {{ $stk->satuan }})</option>
                         @endforeach
                     </select>
                 </div>
@@ -495,7 +495,7 @@
                     </div>
                     <div>
                         <label class="block font-bold text-slate-700 mb-1">Satuan</label>
-                        <input type="text" name="satuan" value="Rim" class="w-full px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-amber-500 font-medium">
+                        <input type="text" name="satuan" id="catatSatuanInput" value="Rim" class="w-full px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-amber-500 font-medium">
                     </div>
                 </div>
                 <div>
@@ -591,13 +591,109 @@
     </div>
 
     <!-- ========================================== -->
+    <!-- MODAL 3: TAMBAH STOK CEPAT (+ STOK)        -->
+    <!-- ========================================== -->
+    <div id="modalQuickAddStok" onclick="if (event.target === this) closeModalQuickAddStok()" class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full shadow-2xl border border-slate-200 overflow-hidden">
+            <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <span class="text-lg">📦</span>
+                    <h3 class="text-sm font-extrabold text-slate-900">Tambah Stok Cepat</h3>
+                </div>
+                <button type="button" onclick="closeModalQuickAddStok()" class="text-slate-400 hover:text-slate-600 font-bold">✕</button>
+            </div>
+            <form id="formQuickAddStok" onsubmit="submitQuickAddStok(event)" class="p-6 space-y-4 text-xs">
+                <input type="hidden" id="quickAddStokId" value="">
+                <div class="p-3 rounded-2xl bg-amber-50/70 border border-amber-200/80">
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-amber-700">Item Dipilih</span>
+                    <p id="quickAddStokNama" class="font-extrabold text-slate-900 text-sm mt-0.5">-</p>
+                </div>
+                <div>
+                    <label for="quickAddJumlahInput" class="block font-bold text-slate-700 mb-1">
+                        Jumlah Tambahan (<span id="quickAddStokSatuan">Unit</span>)
+                    </label>
+                    <input type="number" id="quickAddJumlahInput" value="5" min="1" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-amber-500 font-mono font-bold text-slate-900">
+                    <p id="quickAddErrorText" class="hidden text-[11px] font-semibold text-rose-600 mt-1"></p>
+                </div>
+                <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+                    <button type="button" onclick="closeModalQuickAddStok()" class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 font-bold hover:bg-slate-50 transition">
+                        Batal
+                    </button>
+                    <button type="submit" id="btnSubmitQuickAdd" class="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold transition shadow-xs disabled:opacity-50">
+                        Simpan Tambahan
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- MODAL 4: UBAH BATAS MINIMUM STOK           -->
+    <!-- ========================================== -->
+    <div id="modalEditBatasMinimum" onclick="if (event.target === this) closeModalEditBatasMinimum()" class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full shadow-2xl border border-slate-200 overflow-hidden">
+            <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <span class="text-lg">⚙️</span>
+                    <h3 class="text-sm font-extrabold text-slate-900">Ubah Batas Minimum Stok</h3>
+                </div>
+                <button type="button" onclick="closeModalEditBatasMinimum()" class="text-slate-400 hover:text-slate-600 font-bold">✕</button>
+            </div>
+            <form id="formEditBatasMinimum" onsubmit="submitEditBatasMinimum(event)" class="p-6 space-y-4 text-xs">
+                <input type="hidden" id="editMinStokId" value="">
+                <div class="p-3 rounded-2xl bg-blue-50/70 border border-blue-200/80 space-y-0.5">
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-blue-700">Item Dipilih</span>
+                    <p id="editMinStokNama" class="font-extrabold text-slate-900 text-sm">-</p>
+                    <p class="text-[11px] text-slate-500">Sisa stok saat ini: <strong id="editMinCurrentStok" class="font-mono text-slate-800">0</strong></p>
+                </div>
+                <div>
+                    <label for="editBatasMinimumInput" class="block font-bold text-slate-700 mb-1">
+                        Batas Minimum Baru (<span id="editMinStokSatuan">Unit</span>)
+                    </label>
+                    <input type="number" id="editBatasMinimumInput" value="5" min="1" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono font-bold text-slate-900">
+                    <p id="editMinErrorText" class="hidden text-[11px] font-semibold text-rose-600 mt-1"></p>
+                </div>
+                <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+                    <button type="button" onclick="closeModalEditBatasMinimum()" class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 font-bold hover:bg-slate-50 transition">
+                        Batal
+                    </button>
+                    <button type="submit" id="btnSubmitEditMin" class="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold transition shadow-xs disabled:opacity-50">
+                        Simpan Batas Minimum
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- TOAST NOTIFICATION CONTAINER -->
+    <div id="stockToastContainer" class="fixed bottom-5 right-5 z-50 space-y-2 pointer-events-none"></div>
+
+    <!-- ========================================== -->
     <!-- JAVASCRIPT LOGIC                           -->
     <!-- ========================================== -->
     <script>
+        function syncCatatMasukSatuan() {
+            const selectEl = document.getElementById('catatStokSelect');
+            const satuanInput = document.getElementById('catatSatuanInput');
+            if (!selectEl || !satuanInput) return;
+            const selectedOption = selectEl.options[selectEl.selectedIndex];
+            const satuan = selectedOption ? selectedOption.getAttribute('data-satuan') : '';
+            if (satuan) {
+                satuanInput.value = satuan;
+            }
+        }
+
+        const catatStokSelectEl = document.getElementById('catatStokSelect');
+        if (catatStokSelectEl) {
+            catatStokSelectEl.addEventListener('change', syncCatatMasukSatuan);
+            syncCatatMasukSatuan();
+        }
+
         function openModalCatatMasuk(stokId = null) {
             if (stokId) {
                 document.getElementById('catatStokSelect').value = stokId;
             }
+            syncCatatMasukSatuan();
             document.getElementById('modalCatatMasuk').classList.remove('hidden');
         }
         function closeModalCatatMasuk() {
@@ -626,34 +722,153 @@
             }
         }
 
-        function quickAddStockModal(stokId, nama, satuan) {
-            const jumlah = prompt(`Tambah stok untuk "${nama}".\nMasukkan jumlah ${satuan} yang diterima:`, "5");
-            if (jumlah && !isNaN(jumlah) && parseInt(jumlah) > 0) {
-                fetch(`/admin/stok/${stokId}/quick-add`, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
-                        'Accept': 'application/json'
-                    },
-                    body: JSON.stringify({ jumlah: parseInt(jumlah) })
-                })
-                .then(r => r.json())
-                .then(data => {
-                    alert(data.message);
-                    window.location.reload();
-                })
-                .catch(err => alert('Gagal menambah stok.'));
-            }
+        function showStockToast(message, type = 'success') {
+            const container = document.getElementById('stockToastContainer');
+            if (!container) return;
+            const toast = document.createElement('div');
+            const bgClass = type === 'error'
+                ? 'bg-rose-600 border-rose-500'
+                : 'bg-emerald-600 border-emerald-500';
+            toast.className = `px-4 py-2.5 rounded-xl shadow-lg border text-xs font-bold text-white transition-all transform duration-300 translate-y-2 opacity-0 pointer-events-auto flex items-center gap-2 ${bgClass}`;
+            toast.innerHTML = `<span>${type === 'error' ? '⚠️' : '✓'}</span><span>${message}</span>`;
+            container.appendChild(toast);
+
+            setTimeout(() => toast.classList.remove('translate-y-2', 'opacity-0'), 10);
+            setTimeout(() => {
+                toast.classList.add('translate-y-2', 'opacity-0');
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
         }
 
-        function editStockModal(stokId, nama, currentStok, minStok) {
-            const newMin = prompt(`Ubah batas minimum untuk "${nama}":`, minStok);
-            if (newMin && !isNaN(newMin)) {
-                // quick feedback
-                alert(`Batas minimum "${nama}" disesuaikan.`);
-            }
+        function quickAddStockModal(stokId, nama, satuan) {
+            document.getElementById('quickAddStokId').value = stokId;
+            document.getElementById('quickAddStokNama').textContent = nama;
+            document.getElementById('quickAddStokSatuan').textContent = satuan || 'Unit';
+            const input = document.getElementById('quickAddJumlahInput');
+            input.value = 5;
+            document.getElementById('quickAddErrorText').classList.add('hidden');
+            document.getElementById('modalQuickAddStok').classList.remove('hidden');
+            setTimeout(() => input.focus(), 50);
         }
+
+        function closeModalQuickAddStok() {
+            document.getElementById('modalQuickAddStok').classList.add('hidden');
+        }
+
+        function submitQuickAddStok(event) {
+            event.preventDefault();
+            const stokId = document.getElementById('quickAddStokId').value;
+            const jumlah = parseInt(document.getElementById('quickAddJumlahInput').value, 10);
+            const errEl = document.getElementById('quickAddErrorText');
+            const submitBtn = document.getElementById('btnSubmitQuickAdd');
+
+            if (isNaN(jumlah) || jumlah < 1) {
+                errEl.textContent = 'Jumlah tambahan stok minimal 1.';
+                errEl.classList.remove('hidden');
+                return;
+            }
+            errEl.classList.add('hidden');
+            if (submitBtn) submitBtn.disabled = true;
+
+            fetch(`/admin/stok/${stokId}/quick-add`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                    'Accept': 'application/json'
+                },
+                body: JSON.stringify({ jumlah: jumlah })
+            })
+            .then(r => r.json().then(data => ({ ok: r.ok, data })))
+            .then(({ ok, data }) => {
+                if (ok && data.status === 'success') {
+                    closeModalQuickAddStok();
+                    showStockToast(data.message || 'Stok berhasil ditambahkan.', 'success');
+                    setTimeout(() => window.location.reload(), 650);
+                } else {
+                    const msg = data.message || 'Gagal menambah stok.';
+                    errEl.textContent = msg;
+                    errEl.classList.remove('hidden');
+                    showStockToast(msg, 'error');
+                }
+            })
+            .catch(() => {
+                showStockToast('Terjadi kesalahan jaringan saat menambah stok.', 'error');
+            })
+            .finally(() => {
+                if (submitBtn) submitBtn.disabled = false;
+            });
+        }
+
+        function editStockModal(stokId, nama, currentStok, minStok, satuan = 'Unit') {
+            document.getElementById('editMinStokId').value = stokId;
+            document.getElementById('editMinStokNama').textContent = nama;
+            document.getElementById('editMinCurrentStok').textContent = `${currentStok} ${satuan}`;
+            document.getElementById('editMinStokSatuan').textContent = satuan;
+            const input = document.getElementById('editBatasMinimumInput');
+            input.value = minStok;
+            document.getElementById('editMinErrorText').classList.add('hidden');
+            document.getElementById('modalEditBatasMinimum').classList.remove('hidden');
+            setTimeout(() => input.focus(), 50);
+        }
+
+        function closeModalEditBatasMinimum() {
+            document.getElementById('modalEditBatasMinimum').classList.add('hidden');
+        }
+
+        function submitEditBatasMinimum(event) {
+            event.preventDefault();
+            const stokId = document.getElementById('editMinStokId').value;
+            const newMin = parseInt(document.getElementById('editBatasMinimumInput').value, 10);
+            const errEl = document.getElementById('editMinErrorText');
+            const submitBtn = document.getElementById('btnSubmitEditMin');
+
+            if (isNaN(newMin) || newMin < 1) {
+                errEl.textContent = 'Batas minimum stok minimal 1.';
+                errEl.classList.remove('hidden');
+                return;
+            }
+            errEl.classList.add('hidden');
+            if (submitBtn) submitBtn.disabled = true;
+
+            fetch(`/admin/stok/${stokId}/batas-minimum`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                    'Accept': 'application/json'
+                },
+                body: JSON.stringify({ batas_minimum: newMin })
+            })
+            .then(r => r.json().then(data => ({ ok: r.ok, data })))
+            .then(({ ok, data }) => {
+                if (ok && data.status === 'success') {
+                    closeModalEditBatasMinimum();
+                    showStockToast(data.message || 'Batas minimum stok berhasil diperbarui.', 'success');
+                    setTimeout(() => window.location.reload(), 650);
+                } else {
+                    const msg = data.message || 'Gagal memperbarui batas minimum stok.';
+                    errEl.textContent = msg;
+                    errEl.classList.remove('hidden');
+                    showStockToast(msg, 'error');
+                }
+            })
+            .catch(() => {
+                showStockToast('Terjadi kesalahan jaringan saat memperbarui batas minimum.', 'error');
+            })
+            .finally(() => {
+                if (submitBtn) submitBtn.disabled = false;
+            });
+        }
+
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                closeModalCatatMasuk();
+                closeModalTambahItem();
+                closeModalQuickAddStok();
+                closeModalEditBatasMinimum();
+            }
+        });
 
         function openPesanSupplier(namaItem) {
             const msg = `Halo Mitra CV Sinar Abadi Bintaro, kami dari Matahari Fotocopy ingin memesan restock bahan: ${namaItem}. Mohon kirimkan ketersediaan dan surat jalan terbaru. Terima kasih!`;
@@ -691,7 +906,7 @@
         }
 
         function exportStockCSV() {
-            window.location.href = "{{ route('admin.stok.live-data') }}";
+            window.location.href = "{{ route('admin.stok.export') }}";
         }
 
         // Live Clock
