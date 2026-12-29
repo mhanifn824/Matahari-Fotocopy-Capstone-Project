@@ -587,4 +587,102 @@ class AdminWalkInTest extends TestCase
             'nama_pemesan' => 'Pembeli Melebihi Stok',
         ]);
     }
+
+    public function test_walkin_customer_modal_renders_real_registered_members_without_hardcoded_fake_options(): void
+    {
+        $pelanggan = Pelanggan::where('user_id', $this->customer->user_id)->firstOrFail();
+        $pelanggan->update([
+            'kode_member' => 'MTH-0420',
+            'loyalty_tier' => 'Emas',
+            'saldo_poin' => 350,
+        ]);
+
+        $response = $this->actingAs($this->admin)->get(route('admin.walkin.index'));
+
+        $response->assertOk();
+        $response->assertSee('Tamu Reguler / Non-Member');
+        $response->assertSee('MTH-0420 - Rian Pratama - 0812-9876-5432 (Emas)');
+        $response->assertSee('data-pelanggan-id="'.$pelanggan->pelanggan_id.'"', false);
+        $response->assertSee('data-disc="5000"', false);
+        $response->assertDontSee('Member Aktif: ID MTH-8821');
+        $response->assertDontSee('Member premium');
+    }
+
+    public function test_walkin_checkout_recalculates_total_on_server_caps_discount_and_rejects_negative_total(): void
+    {
+        // 1. Tampered total_harga & inflated diskon must be overridden by server calculation
+        $res = $this->actingAs($this->admin)->postJson(route('admin.walkin.checkout'), [
+            'nama_pemesan' => 'Tamu Uji Harga',
+            'tipe_pelanggan' => 'Tamu Reguler / Non-Member',
+            'items' => [
+                [
+                    'nama_item' => 'Print Dokumen A4 H/P',
+                    'kuantitas' => 10,
+                    'harga_satuan' => 500,
+                    'sub_total' => 1, // tampered
+                ],
+                [
+                    'nama_item' => 'Scan Dokumen / PDF (High-Res)',
+                    'kuantitas' => 2,
+                    'harga_satuan' => 1500,
+                    'sub_total' => 1, // tampered
+                ],
+            ],
+            'subtotal' => 2, // tampered
+            'diskon' => 2500,
+            'total_harga' => 1, // tampered (real: 5000 + 3000 - 2500 = 5500)
+            'metode_pembayaran' => 'QRIS',
+        ]);
+
+        $res->assertOk();
+        $res->assertJsonPath('pesanan.total', 5500);
+
+        $pesanan = Pesanan::with('detailPesanan')->findOrFail($res->json('pesanan.id'));
+        $this->assertSame(5500.0, (float) $pesanan->total_harga);
+        $this->assertEqualsCanonicalizing(
+            [5000.0, 3000.0],
+            $pesanan->detailPesanan->pluck('sub_total')->map(fn ($v) => (float) $v)->all()
+        );
+
+        // 2. Discount larger than subtotal is capped so total never goes below 0
+        $cappedRes = $this->actingAs($this->admin)->postJson(route('admin.walkin.checkout'), [
+            'nama_pemesan' => 'Tamu Diskon Besar',
+            'tipe_pelanggan' => 'Member VIP Platinum',
+            'items' => [
+                [
+                    'nama_item' => 'Print Dokumen A4 H/P',
+                    'kuantitas' => 4,
+                    'harga_satuan' => 500,
+                    'sub_total' => 2000,
+                ],
+            ],
+            'subtotal' => 2000,
+            'diskon' => 10000,
+            'total_harga' => 0,
+            'metode_pembayaran' => 'TUNAI',
+        ]);
+
+        $cappedRes->assertOk();
+        $cappedRes->assertJsonPath('pesanan.total', 0);
+
+        // 3. Negative total_harga must be rejected with HTTP 422
+        $negRes = $this->actingAs($this->admin)->postJson(route('admin.walkin.checkout'), [
+            'nama_pemesan' => 'Tamu Negatif',
+            'items' => [
+                [
+                    'nama_item' => 'Print Dokumen A4 H/P',
+                    'kuantitas' => 2,
+                    'harga_satuan' => 500,
+                    'sub_total' => 1000,
+                ],
+            ],
+            'subtotal' => 1000,
+            'diskon' => 0,
+            'total_harga' => -500,
+            'metode_pembayaran' => 'TUNAI',
+        ]);
+
+        $negRes->assertUnprocessable();
+        $negRes->assertJsonValidationErrors(['total_harga']);
+    }
 }

@@ -128,9 +128,36 @@ class AuthenticationTest extends TestCase
         $this->assertFalse($newUser->isAdminOrStaff());
         $this->assertTrue($newUser->isCustomer());
 
-        // Check linked pelanggan and welcome points
+        // Check linked pelanggan, persisted kode_member, and welcome points
         $this->assertNotNull($newUser->pelanggan);
         $this->assertSame(50, $newUser->pelanggan->saldo_poin);
+        $this->assertNotEmpty($newUser->pelanggan->kode_member);
+        $this->assertMatchesRegularExpression('/^MTH-\d{4,}$/', (string) $newUser->pelanggan->kode_member);
+
+        // Newly self-registered member can immediately be looked up via scanMemberAjax using kode_member
+        $admin = User::where('email', 'admin@123')->firstOrFail();
+        $scanResponse = $this->actingAs($admin)->getJson(route('admin.member.scan-ajax', [
+            'code' => $newUser->pelanggan->kode_member,
+        ]));
+        $scanResponse->assertOk();
+        $scanResponse->assertJsonPath('status', 'success');
+        $scanResponse->assertJsonPath('member.kode_member', $newUser->pelanggan->kode_member);
+        $scanResponse->assertJsonPath('member.nama', 'Pelanggan Baru');
+    }
+
+    public function test_customer_registration_rejects_invalid_email_format(): void
+    {
+        $response = $this->post(route('register'), [
+            'nama' => 'Email Tidak Valid',
+            'email' => 'bukan-alamat-email',
+            'nomor_telepon' => '081900011223',
+            'password' => '12345',
+            'password_confirmation' => '12345',
+        ]);
+
+        $response->assertSessionHasErrors('email');
+        $this->assertGuest();
+        $this->assertDatabaseMissing('users', ['email' => 'bukan-alamat-email']);
     }
 
     public function test_customer_cannot_access_admin_dashboard_directly(): void
@@ -162,5 +189,15 @@ class AuthenticationTest extends TestCase
 
         $response->assertRedirect(route('login'));
         $this->assertGuest();
+    }
+
+    public function test_get_logout_route_is_not_allowed(): void
+    {
+        $admin = User::where('email', 'admin@123')->firstOrFail();
+
+        $response = $this->actingAs($admin)->get('/logout');
+
+        $response->assertStatus(405);
+        $this->assertAuthenticatedAs($admin);
     }
 }

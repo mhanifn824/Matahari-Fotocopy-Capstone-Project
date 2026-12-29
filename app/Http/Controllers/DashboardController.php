@@ -78,7 +78,7 @@ class DashboardController extends Controller
         $workshopData = $this->calculateWorkshopStats();
 
         // 1. Pembelian Khusus Printing (Antrean Cetak & Workshop - Excludes Retail ATK)
-        $queryPrinting = AntreanMesin::with([
+        $basePrintingQuery = AntreanMesin::with([
             'pesanan.pelanggan.user',
             'pesanan.detailPesanan.produkLayanan',
             'pesanan.detailPesanan.berkasDokumen',
@@ -89,6 +89,25 @@ class DashboardController extends Controller
             $q->where('kategori_layanan', '!=', 'Retail ATK')
                 ->where('judul_dokumen', 'not like', 'Beli ATK%');
         });
+
+        if (! empty($search)) {
+            $basePrintingQuery->whereHas('pesanan', function ($q) use ($search) {
+                $q->where('nama_pemesan', 'like', "%{$search}%")
+                    ->orWhere('judul_dokumen', 'like', "%{$search}%");
+            });
+        }
+
+        // Full active printing queue for Kanban board (not restricted by single active tab or pagination)
+        $kanbanList = (clone $basePrintingQuery)
+            ->where('status_antrean', '!=', 'selesai')
+            ->where(function ($q) {
+                $q->whereNull('status_alur')
+                    ->orWhere('status_alur', '!=', 'Selesai');
+            })
+            ->orderBy('nomor_tiket', 'asc')
+            ->get();
+
+        $queryPrinting = clone $basePrintingQuery;
 
         if ($filter === 'selesai') {
             $queryPrinting->where(function ($q) {
@@ -104,13 +123,6 @@ class DashboardController extends Controller
         } else {
             $queryPrinting->whereIn('status_alur', ['Menunggu', 'menunggu', 'order masuk'])
                 ->where('status_antrean', '!=', 'selesai');
-        }
-
-        if (! empty($search)) {
-            $queryPrinting->whereHas('pesanan', function ($q) use ($search) {
-                $q->where('nama_pemesan', 'like', "%{$search}%")
-                    ->orWhere('judul_dokumen', 'like', "%{$search}%");
-            });
         }
 
         $antreanList = $queryPrinting->orderBy('nomor_tiket', 'asc')->paginate(5)->withQueryString();
@@ -151,6 +163,7 @@ class DashboardController extends Controller
             'user',
             'workshopData',
             'antreanList',
+            'kanbanList',
             'atkOrdersList',
             'activeAtkCount',
             'activeSection',
@@ -516,23 +529,37 @@ class DashboardController extends Controller
                 'status_alur' => $newStatusAlur,
             ];
 
-            if (in_array($validated['status'], ['siap', 'selesai'], true)) {
+            if ($validated['status'] === 'selesai') {
                 $updatePayload['status_pembayaran'] = 'lunas';
             }
 
             $antrean->update($updatePayload);
 
-            if ($validated['status'] === 'selesai' && $pesanan) {
-                $pesanan->update([
-                    'status_pesanan' => 'selesai',
-                ]);
-            }
+            if ($validated['status'] === 'selesai') {
+                if ($pesanan) {
+                    $pesanan->update([
+                        'status_pesanan' => 'selesai',
+                    ]);
 
-            if ($pesanan && in_array($newStatusAlur, ['Siap Diambil', 'Selesai'], true)) {
+                    if (! $pesanan->stok_terpotong && $pesanan->kategori_layanan !== 'Retail ATK') {
+                        $this->deductInventoryStockForOrder($pesanan);
+                    }
+
+                    if (! $pesanan->poin_teralokasi) {
+                        $this->allocateLoyaltyPointsForOrder($pesanan);
+                    }
+
+                    $this->purgeOrderFiles($pesanan);
+                }
+
+                $this->syncMonthlyOmset();
+            } elseif ($validated['status'] === 'siap' && $pesanan) {
                 if (! $pesanan->stok_terpotong && $pesanan->kategori_layanan !== 'Retail ATK') {
                     $this->deductInventoryStockForOrder($pesanan);
                 }
-                if (! $pesanan->poin_teralokasi) {
+
+                $isPaid = ($antrean->status_pembayaran ?? 'lunas') === 'lunas';
+                if ($isPaid && ! $pesanan->poin_teralokasi) {
                     $this->allocateLoyaltyPointsForOrder($pesanan);
                 }
             }
@@ -541,7 +568,7 @@ class DashboardController extends Controller
                 return response()->json([
                     'status' => 'success',
                     'message' => 'Status antrean berhasil diperbarui menjadi '.$antrean->status_label,
-                    'antrean' => $antrean,
+                    'antrean' => $antrean->fresh(),
                 ]);
             }
 
@@ -731,10 +758,13 @@ class DashboardController extends Controller
             'status_aktif' => 'nullable|boolean',
         ]);
 
+        $namaItem = trim($validated['nama_item']);
+        $kategori = trim($validated['kategori']);
+
         $produk = ProdukLayanan::updateOrCreate(
-            ['nama_item' => $validated['nama_item']],
+            ['nama_item' => $namaItem],
             [
-                'kategori' => $validated['kategori'],
+                'kategori' => $kategori,
                 'harga_dasar' => $validated['harga_dasar'],
                 'status_aktif' => $validated['status_aktif'] ?? true,
             ]
@@ -744,7 +774,7 @@ class DashboardController extends Controller
             return response()->json([
                 'status' => 'success',
                 'message' => "Tarif layanan {$produk->nama_item} berhasil disimpan.",
-                'produk' => $produk,
+                'produk' => $produk->fresh(),
             ]);
         }
 
@@ -763,6 +793,13 @@ class DashboardController extends Controller
             'harga_dasar' => 'required|numeric|min:0',
             'status_aktif' => 'nullable|boolean',
         ]);
+
+        if (isset($validated['nama_item'])) {
+            $validated['nama_item'] = trim($validated['nama_item']);
+        }
+        if (isset($validated['kategori'])) {
+            $validated['kategori'] = trim($validated['kategori']);
+        }
 
         $produk->update($validated);
 
@@ -1178,7 +1215,11 @@ class DashboardController extends Controller
         $saldoPoin = $pelanggan ? $pelanggan->saldo_poin : 0;
 
         $loyaltyHistory = $pelanggan
-            ? ProgramLoyalitas::where('pelanggan_id', $pelanggan->pelanggan_id)->latest()->take(5)->get()
+            ? ProgramLoyalitas::where('pelanggan_id', $pelanggan->pelanggan_id)
+                ->orderByDesc('tanggal_transaksi')
+                ->orderByDesc('poin_id')
+                ->take(5)
+                ->get()
             : collect();
 
         $customerOrders = $pelanggan
@@ -1201,6 +1242,11 @@ class DashboardController extends Controller
             'Cetak Art Paper A3 150gr (Warna)',
             'Cetak Foto 4R Glossy 230gr',
             'Cetak Kertas Kalkir A3 (Drafting)',
+            'Kartu Nama Exclusive',
+            'Spanduk Flexi Korea 440g',
+            'Stiker Vinyl & Transparan',
+            'Buku Agenda & Kalender Meja',
+            'Paket Branding UMKM',
         ];
 
         $availableProducts = ProdukLayanan::where('status_aktif', true)
@@ -1419,7 +1465,10 @@ class DashboardController extends Controller
             if (! $pelanggan) {
                 $pelanggan = Pelanggan::create([
                     'user_id' => $user->user_id,
-                    'saldo_poin' => 100,
+                    'saldo_poin' => 50,
+                ]);
+                $pelanggan->update([
+                    'kode_member' => Pelanggan::generateUniqueKodeMember((int) $pelanggan->pelanggan_id),
                 ]);
             }
 
@@ -1559,7 +1608,8 @@ class DashboardController extends Controller
 
         $this->ensureCatalogProductsExist();
 
-        // Stock availability verification
+        // Stock availability verification (aggregated per stok_id)
+        $requestedQtyByStokId = [];
         foreach ($validated['items'] as $item) {
             $stok = InventarisStok::find($item['stok_id']);
             if (! $stok) {
@@ -1576,7 +1626,8 @@ class DashboardController extends Controller
                 return redirect()->back()->with('error', $msg);
             }
 
-            if ($item['kuantitas'] > $stok->jumlah_stok) {
+            $requestedQtyByStokId[$stok->stok_id] = ($requestedQtyByStokId[$stok->stok_id] ?? 0) + (int) $item['kuantitas'];
+            if ($requestedQtyByStokId[$stok->stok_id] > $stok->jumlah_stok) {
                 $msg = "Pesanan '{$stok->nama_bahan}' melebihi stok yang tersedia (Sisa: {$stok->jumlah_stok}).";
                 if ($request->expectsJson()) {
                     return response()->json(['status' => 'error', 'message' => $msg], 422);
@@ -1593,24 +1644,42 @@ class DashboardController extends Controller
                     'user_id' => $user->user_id,
                     'saldo_poin' => 50,
                 ]);
+                $pelanggan->update([
+                    'kode_member' => Pelanggan::generateUniqueKodeMember((int) $pelanggan->pelanggan_id),
+                ]);
             }
 
-            // Summary of items
+            // Recalculate authoritative server-side item subtotals & grand total from InventarisStok::estimasi_harga
             $itemStrings = [];
+            $resolvedItems = [];
+            $serverTotalHarga = 0.0;
             $firstItemName = $validated['items'][0]['nama_item'] ?? 'Item ATK';
             $otherCount = count($validated['items']) - 1;
 
             foreach ($validated['items'] as $item) {
                 $stok = InventarisStok::find($item['stok_id'])
                     ?? InventarisStok::where('nama_bahan', $item['nama_item'])->first();
+                $kuantitas = (int) $item['kuantitas'];
                 $satuan = $stok ? $stok->satuan : 'Pcs';
-                $itemStrings[] = $item['nama_item'].' ('.$item['kuantitas'].' '.$satuan.')';
+                $itemStrings[] = $item['nama_item'].' ('.$kuantitas.' '.$satuan.')';
+
+                $serverUnitPrice = $stok ? (float) $stok->estimasi_harga : (float) $item['harga_satuan'];
+                $serverSubTotal = round($serverUnitPrice * $kuantitas, 2);
+                $serverTotalHarga += $serverSubTotal;
+
+                $resolvedItems[] = [
+                    'nama_item' => $item['nama_item'],
+                    'kuantitas' => $kuantitas,
+                    'sub_total' => $serverSubTotal,
+                ];
 
                 // Decrement stock
                 if ($stok) {
-                    $stok->decrement('jumlah_stok', $item['kuantitas']);
+                    $stok->decrement('jumlah_stok', $kuantitas);
                 }
             }
+
+            $serverTotalHarga = round($serverTotalHarga, 2);
 
             $spesifikasiSummary = implode(' • ', $itemStrings);
             if (! empty($validated['catatan'])) {
@@ -1630,7 +1699,7 @@ class DashboardController extends Controller
                 'tenggat_waktu' => 'Siap Diambil di Loket',
                 'jenis_pesanan' => 'online',
                 'kategori_layanan' => 'Retail ATK',
-                'total_harga' => $validated['total_harga'],
+                'total_harga' => $serverTotalHarga,
                 'volume_halaman' => count($validated['items']),
                 'status_pesanan' => 'menunggu',
                 'stok_terpotong' => true,
@@ -1638,8 +1707,8 @@ class DashboardController extends Controller
                 'waktu_pesan' => now(),
             ]);
 
-            // Save order item details
-            foreach ($validated['items'] as $item) {
+            // Save order item details with server-computed subtotals
+            foreach ($resolvedItems as $item) {
                 $produk = ProdukLayanan::where('nama_item', 'like', '%'.$item['nama_item'].'%')->first();
                 if (! $produk) {
                     $produk = ProdukLayanan::where('kategori', 'Alat Tulis & Map')->first()
@@ -1751,10 +1820,25 @@ class DashboardController extends Controller
     {
         $upper = strtoupper($productName);
 
+        if (str_contains($upper, 'PAKET BRANDING')) {
+            return 'Paket Branding UMKM • Kartu Nama, X-Banner & Brosur';
+        }
+        if (str_contains($upper, 'SPANDUK') || str_contains($upper, 'FLEXI')) {
+            return 'Spanduk Flexi Korea 440g • Outdoor High-Res';
+        }
+        if (str_contains($upper, 'STIKER') || str_contains($upper, 'VINYL')) {
+            return 'Stiker Vinyl & Transparan Waterproof • Kiss-Cut';
+        }
+        if (str_contains($upper, 'KARTU NAMA')) {
+            return 'Kertas Brief Card / Manila Putih • Kartu Nama Full Color';
+        }
+        if (str_contains($upper, 'BUKU AGENDA') || str_contains($upper, 'KALENDER')) {
+            return 'Buku Agenda & Kalender Meja • Cover Tebal Full Color';
+        }
         if (str_contains($upper, 'KALKIR')) {
             return 'Kertas Kalkir A3 80gsm • Drafting';
         }
-        if (str_contains($upper, 'ART PAPER')) {
+        if (str_contains($upper, 'ART PAPER') || str_contains($upper, 'BROSUR')) {
             return 'Art Paper A3 150gr Glossy • Full Color';
         }
         if (str_contains($upper, 'FOTO 4R') || str_contains($upper, 'GLOSSY 4R')) {
@@ -1785,14 +1869,43 @@ class DashboardController extends Controller
             fn (InventarisStok $s) => strtoupper((string) $s->kode_bahan) === $code
         );
 
-        // 1. Kertas Kalkir A3
+        // 0. Media cetak khusus di luar kertas HVS (tidak memblokir & tidak salah memotong K-A4-70)
+        if (
+            str_contains($upper, 'SPANDUK FLEXI')
+            || str_contains($upper, 'SPANDUK')
+            || str_contains($upper, 'FLEXI KOREA')
+            || str_contains($upper, 'STIKER VINYL')
+            || str_contains($upper, 'STIKER')
+            || str_contains($upper, 'PAKET BRANDING UMKM')
+            || str_contains($upper, 'PAKET BRANDING')
+        ) {
+            return null;
+        }
+
+        // 1. Kartu Nama -> Kertas Brief Card / Manila Putih (K-BC-PUT)
+        if (str_contains($upper, 'KARTU NAMA') || str_contains($upper, 'K-BC-PUT')) {
+            return $findByCode('K-BC-PUT')
+                ?? $allStok->first(function (InventarisStok $s): bool {
+                    $name = strtoupper($s->nama_bahan);
+
+                    return str_contains($name, 'BRIEF CARD') || str_contains($name, 'MANILA PUTIH');
+                });
+        }
+
+        // 2. Buku Agenda / Kalender -> Papan Hardcover (J-HDC-A4)
+        if (str_contains($upper, 'BUKU AGENDA') || str_contains($upper, 'KALENDER')) {
+            return $findByCode('J-HDC-A4')
+                ?? $allStok->first(fn (InventarisStok $s) => str_contains(strtoupper($s->nama_bahan), 'HARDCOVER'));
+        }
+
+        // 3. Kertas Kalkir A3
         if (str_contains($upper, 'KALKIR') || str_contains($upper, 'K-KLK-A3')) {
             return $findByCode('K-KLK-A3')
                 ?? $allStok->first(fn (InventarisStok $s) => str_contains(strtoupper($s->nama_bahan), 'KALKIR'));
         }
 
-        // 2. Art Paper A3 150gr
-        if (str_contains($upper, 'ART PAPER') || str_contains($upper, 'A3 150') || str_contains($upper, 'K-A3-150')) {
+        // 4. Art Paper A3 150gr & Brosur
+        if (str_contains($upper, 'ART PAPER') || str_contains($upper, 'A3 150') || str_contains($upper, 'BROSUR') || str_contains($upper, 'K-A3-150')) {
             return $findByCode('K-A3-150')
                 ?? $allStok->first(function (InventarisStok $s): bool {
                     $name = strtoupper($s->nama_bahan);
@@ -1801,7 +1914,7 @@ class DashboardController extends Controller
                 });
         }
 
-        // 3. Photo Paper 4R Glossy
+        // 5. Photo Paper 4R Glossy
         if (str_contains($upper, 'PHOTO PAPER') || str_contains($upper, 'FOTO 4R') || str_contains($upper, 'GLOSSY 4R') || str_contains($upper, 'K-GLS-4R')) {
             return $findByCode('K-GLS-4R')
                 ?? $allStok->first(function (InventarisStok $s): bool {
@@ -1811,7 +1924,7 @@ class DashboardController extends Controller
                 });
         }
 
-        // 4. Folio F4 75gr (exclude Ordner F4 / Amplop Folio)
+        // 6. Folio F4 75gr (exclude Ordner F4 / Amplop Folio)
         if (str_contains($upper, 'F4') || str_contains($upper, 'FOLIO') || str_contains($upper, 'K-F4-75')) {
             return $findByCode('K-F4-75')
                 ?? $allStok->first(function (InventarisStok $s): bool {
@@ -1823,7 +1936,7 @@ class DashboardController extends Controller
                 });
         }
 
-        // 5. HVS A4 80gr / Skripsi (skip if explicitly 70gr)
+        // 7. HVS A4 80gr / Skripsi (skip if explicitly 70gr)
         $isExplicit70gr = str_contains($upper, '70G') || str_contains($upper, '70 GR') || str_contains($upper, '70GR');
         $is80grOrSkripsi = str_contains($upper, '80G')
             || str_contains($upper, '80 GR')
@@ -1843,7 +1956,7 @@ class DashboardController extends Controller
             }
         }
 
-        // 6. Default: HVS A4 70gr
+        // 8. Default: HVS A4 70gr
         return $findByCode('K-A4-70')
             ?? $allStok->first(fn (InventarisStok $s) => $s->nama_bahan === 'Kertas HVS A4 70gr')
             ?? $allStok->first(fn (InventarisStok $s) => str_contains(strtoupper($s->nama_bahan), 'HVS A4 70'))
@@ -1899,6 +2012,19 @@ class DashboardController extends Controller
 
         $haystack = mb_strtolower($produk->nama_item.' '.$judulDokumen.' '.$spesifikasi);
         $produkNamaLower = mb_strtolower(trim($produk->nama_item));
+
+        if (! $isLegacyAtkOrder) {
+            $produkUpper = strtoupper($produk->nama_item);
+            if (
+                str_contains($produkUpper, 'SPANDUK')
+                || str_contains($produkUpper, 'FLEXI')
+                || str_contains($produkUpper, 'STIKER')
+                || str_contains($produkUpper, 'VINYL')
+                || str_contains($produkUpper, 'PAKET BRANDING')
+            ) {
+                return null;
+            }
+        }
 
         // 1. Direct substring match on full nama_bahan (longest match first — essential for legacy ATK orders)
         $sortedStok = $allStok->sortByDesc(fn (InventarisStok $s) => mb_strlen($s->nama_bahan));
@@ -2056,7 +2182,7 @@ class DashboardController extends Controller
         if (str_contains($specCombined, 'JILID SPIRAL')) {
             $deductByCode('J-SPR-10', $this->calculateRequiredFinishingUnits('J-SPR-10', $kuantitas, $totalLembar));
         }
-        if (str_contains($specCombined, 'HARDCOVER')) {
+        if (str_contains($specCombined, 'HARDCOVER') && strtoupper((string) $stok->kode_bahan) !== 'J-HDC-A4') {
             $deductByCode('J-HDC-A4', $this->calculateRequiredFinishingUnits('J-HDC-A4', $kuantitas, $totalLembar));
         }
         if (str_contains($specCombined, 'LAMINATING')) {
@@ -2282,6 +2408,33 @@ class DashboardController extends Controller
 
         $rataRataOmzetHarian = round($totalOmzet7Hari / 7);
 
+        // 4-week trend (4 blocks of 7 days ending today, paid orders only)
+        $tren4Minggu = [];
+        $totalOmzet4Minggu = 0.0;
+        $firstWeekStart = Carbon::today()->subDays(27);
+
+        for ($w = 3; $w >= 0; $w--) {
+            $weekEnd = Carbon::today()->subDays($w * 7)->endOfDay();
+            $weekStart = $weekEnd->copy()->subDays(6)->startOfDay();
+
+            $weeklyRevenue = (float) Pesanan::terbayar()
+                ->whereBetween('waktu_pesan', [$weekStart, $weekEnd])
+                ->sum('total_harga');
+            $totalOmzet4Minggu += $weeklyRevenue;
+
+            $weekLabel = $weekStart->month === $weekEnd->month
+                ? $weekStart->format('j').'-'.$weekEnd->format('j M')
+                : $weekStart->format('j M').'-'.$weekEnd->format('j M');
+
+            $tren4Minggu[] = [
+                'label' => $weekLabel,
+                'revenue' => $weeklyRevenue,
+                'is_current' => $w === 0,
+            ];
+        }
+
+        $rataRataPendapatanMingguan = round($totalOmzet4Minggu / 4);
+
         return [
             'pesanan_hari_ini' => $pesananHariIni,
             'pesanan_kemarin' => $pesananKemarin,
@@ -2313,6 +2466,9 @@ class DashboardController extends Controller
             'tren_7_hari' => $tren7Hari,
             'rata_rata_omzet_harian' => $rataRataOmzetHarian,
             'periode_7_hari' => $startDate->format('j').' - '.Carbon::today()->format('j M'),
+            'tren_4_minggu' => $tren4Minggu,
+            'rata_rata_pendapatan_mingguan' => $rataRataPendapatanMingguan,
+            'periode_4_minggu' => $firstWeekStart->format('j M').' - '.Carbon::today()->format('j M'),
         ];
     }
 
@@ -2452,7 +2608,9 @@ class DashboardController extends Controller
             $prod->is_habis = ($prod->stok_qty !== null && $prod->stok_qty <= 0);
         }
 
-        $members = Pelanggan::with('user')->get();
+        $members = Pelanggan::with('user')
+            ->orderBy('pelanggan_id', 'asc')
+            ->get();
 
         // Sync monthly revenue report
         $this->syncMonthlyOmset();
@@ -2590,17 +2748,34 @@ class DashboardController extends Controller
         }
 
         return DB::transaction(function () use ($validated) {
-            // Build item description summary
+            // Recalculate authoritative subtotal, bounded discount, and final total on the server
+            $serverSubtotal = 0.0;
+            $computedItems = [];
             $itemStrings = [];
             foreach ($validated['items'] as $item) {
-                $sub = $item['nama_item'].' ('.$item['kuantitas'].'x)';
+                $qty = (int) $item['kuantitas'];
+                $unitPrice = (float) $item['harga_satuan'];
+                $lineSubTotal = round($qty * $unitPrice, 2);
+                $serverSubtotal += $lineSubTotal;
+
+                $computedItems[] = array_merge($item, [
+                    'kuantitas' => $qty,
+                    'harga_satuan' => $unitPrice,
+                    'server_sub_total' => $lineSubTotal,
+                ]);
+
+                $sub = $item['nama_item'].' ('.$qty.'x)';
                 if (! empty($item['rincian'])) {
-                    $sub = $item['nama_item'].' '.$item['rincian'].' ('.$item['kuantitas'].'x)';
+                    $sub = $item['nama_item'].' '.$item['rincian'].' ('.$qty.'x)';
                 }
                 $itemStrings[] = $sub;
             }
+            $serverSubtotal = round($serverSubtotal, 2);
+            $serverDiskon = min(max(0.0, (float) ($validated['diskon'] ?? 0)), $serverSubtotal);
+            $serverTotal = round(max(0.0, $serverSubtotal - $serverDiskon), 2);
+
             $spesifikasiSummary = implode(' + ', $itemStrings);
-            $judulUtama = $validated['items'][0]['nama_item'] ?? 'Penjualan Walk-in Kasir';
+            $judulUtama = $computedItems[0]['nama_item'] ?? 'Penjualan Walk-in Kasir';
 
             $kirimWorkshop = ! empty($validated['kirim_workshop']);
 
@@ -2612,7 +2787,7 @@ class DashboardController extends Controller
                 'spesifikasi' => $spesifikasiSummary,
                 'tenggat_waktu' => now()->timezone('Asia/Jakarta')->addMinutes(15)->format('H:i').' WIB',
                 'jenis_pesanan' => 'walk-in',
-                'total_harga' => $validated['total_harga'],
+                'total_harga' => $serverTotal,
                 'status_pesanan' => $kirimWorkshop ? 'proses' : 'selesai',
                 'metode_pembayaran' => strtoupper($validated['metode_pembayaran']),
                 'waktu_pesan' => now(),
@@ -2622,7 +2797,7 @@ class DashboardController extends Controller
             $hasPhysicalItemDeducted = false;
             $hasUnmatchedPrintItem = false;
 
-            foreach ($validated['items'] as $item) {
+            foreach ($computedItems as $item) {
                 $produkId = $item['produk_id'] ?? null;
                 if (! $produkId || ! ProdukLayanan::where('produk_id', $produkId)->exists()) {
                     $prod = ProdukLayanan::where('nama_item', 'like', '%'.$item['nama_item'].'%')->first();
@@ -2633,7 +2808,7 @@ class DashboardController extends Controller
                     'pesanan_id' => $pesanan->pesanan_id,
                     'produk_id' => $produkId,
                     'kuantitas' => $item['kuantitas'],
-                    'sub_total' => $item['sub_total'],
+                    'sub_total' => $item['server_sub_total'],
                 ]);
 
                 // Integrasi Manajemen Stok: Pengurangan stok langsung untuk barang/bahan ATK & Jilid yang dibeli
@@ -2845,6 +3020,11 @@ class DashboardController extends Controller
             ['nama_item' => 'Cetak Art Paper A3 150gr (Warna)', 'kategori' => 'Jasa Cetak', 'harga_dasar' => 5000],
             ['nama_item' => 'Cetak Foto 4R Glossy 230gr', 'kategori' => 'Jasa Cetak', 'harga_dasar' => 3000],
             ['nama_item' => 'Cetak Kertas Kalkir A3 (Drafting)', 'kategori' => 'Jasa Cetak', 'harga_dasar' => 4000],
+            ['nama_item' => 'Kartu Nama Exclusive', 'kategori' => 'Jasa Cetak', 'harga_dasar' => 28000],
+            ['nama_item' => 'Spanduk Flexi Korea 440g', 'kategori' => 'Jasa Cetak', 'harga_dasar' => 19500],
+            ['nama_item' => 'Stiker Vinyl & Transparan', 'kategori' => 'Jasa Cetak', 'harga_dasar' => 12000],
+            ['nama_item' => 'Buku Agenda & Kalender Meja', 'kategori' => 'Jasa Cetak', 'harga_dasar' => 28000],
+            ['nama_item' => 'Paket Branding UMKM', 'kategori' => 'Jasa Cetak', 'harga_dasar' => 185000],
 
             // Fotokopi & Print (Kasir Walk-in)
             ['nama_item' => 'Fotokopi A4 H/P (Dokumen)', 'kategori' => 'Fotokopi & Print', 'harga_dasar' => 250],
@@ -3933,7 +4113,7 @@ class DashboardController extends Controller
         $memberBaruBulanIni = Pelanggan::whereYear('created_at', now()->year)
             ->whereMonth('created_at', now()->month)
             ->count();
-        $hadiahTerklaim = LogKlaimHadiah::count() + (int) $allMembers->sum('hadiah_terklaim_count');
+        $hadiahTerklaim = LogKlaimHadiah::count();
         $memberPalingLoyal = $allMembers->filter(fn ($m) => $m->total_kunjungan >= 10)->count();
         $totalPoinBeredar = (int) $allMembers->sum('saldo_poin');
 
@@ -4069,41 +4249,92 @@ class DashboardController extends Controller
             'saldo_poin' => 'nullable|integer|min:0',
         ]);
 
-        $user = User::firstOrCreate(
-            ['nomor_telepon' => $validated['nomor_telepon']],
-            [
-                'nama' => $validated['nama'],
-                'email' => 'member_'.time().'@mataharifotocopy.com',
-                'password' => Hash::make('12345'),
-                'role' => 'user',
-            ]
-        );
+        $nomorTelepon = trim($validated['nomor_telepon']);
+        $existingUser = User::with('pelanggan')->where('nomor_telepon', $nomorTelepon)->first();
 
-        $nextCode = 'MTH-'.str_pad((string) (Pelanggan::count() + 1), 4, '0', STR_PAD_LEFT);
+        if ($existingUser && $existingUser->isAdminOrStaff()) {
+            $message = 'Nomor WhatsApp tersebut terdaftar pada akun staf/admin.';
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'status' => 'error',
+                    'message' => $message,
+                ], 422);
+            }
 
-        $pelanggan = Pelanggan::create([
-            'user_id' => $user->user_id,
-            'kode_member' => $nextCode,
-            'kategori_member' => $validated['kategori_member'],
-            'instansi_detail' => $validated['instansi_detail'] ?? $validated['kategori_member'],
-            'badge_label' => $validated['badge_label'] ?? strtoupper(substr($validated['kategori_member'], 0, 10)),
-            'saldo_poin' => $validated['saldo_poin'] ?? 50,
-            'total_kunjungan' => 1,
-            'total_belanja' => 0,
-            'loyalty_tier' => 'Pemula',
-            'hadiah_terklaim_count' => 0,
-            'terakhir_kunjungan' => now(),
-        ]);
+            return redirect()->back()->withInput()->with('error', $message);
+        }
+
+        if ($existingUser && $existingUser->pelanggan !== null) {
+            $message = 'Nomor WhatsApp tersebut sudah terdaftar sebagai member aktif.';
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'status' => 'error',
+                    'message' => $message,
+                ], 422);
+            }
+
+            return redirect()->back()->withInput()->with('error', $message);
+        }
+
+        $pelanggan = DB::transaction(function () use ($validated, $nomorTelepon, $existingUser): Pelanggan {
+            $nextCode = Pelanggan::generateUniqueKodeMember();
+
+            if ($existingUser) {
+                $user = $existingUser;
+            } else {
+                $emailCandidate = 'member_'.strtolower($nextCode).'@mataharifotocopy.com';
+                while (User::where('email', $emailCandidate)->exists()) {
+                    $emailCandidate = 'member_'.strtolower($nextCode).'_'.Str::lower(Str::random(4)).'@mataharifotocopy.com';
+                }
+
+                $user = User::create([
+                    'nama' => $validated['nama'],
+                    'nomor_telepon' => $nomorTelepon,
+                    'email' => $emailCandidate,
+                    'password' => Hash::make('12345'),
+                    'role' => 'user',
+                ]);
+            }
+
+            $saldoPoin = isset($validated['saldo_poin']) ? (int) $validated['saldo_poin'] : 50;
+
+            $pelanggan = Pelanggan::create([
+                'user_id' => $user->user_id,
+                'kode_member' => $nextCode,
+                'kategori_member' => $validated['kategori_member'],
+                'instansi_detail' => $validated['instansi_detail'] ?? $validated['kategori_member'],
+                'badge_label' => $validated['badge_label'] ?? strtoupper(substr($validated['kategori_member'], 0, 10)),
+                'saldo_poin' => $saldoPoin,
+                'total_kunjungan' => 1,
+                'total_belanja' => 0,
+                'loyalty_tier' => 'Pemula',
+                'hadiah_terklaim_count' => 0,
+                'terakhir_kunjungan' => now(),
+            ]);
+
+            if ($saldoPoin > 0) {
+                ProgramLoyalitas::create([
+                    'pelanggan_id' => $pelanggan->pelanggan_id,
+                    'jumlah_poin_masuk' => $saldoPoin,
+                    'jumlah_poin_keluar' => 0,
+                    'tanggal_transaksi' => now(),
+                ]);
+            }
+
+            return $pelanggan->load('user');
+        });
+
+        $memberNama = $pelanggan->user?->nama ?? $validated['nama'];
 
         if ($request->expectsJson()) {
             return response()->json([
                 'status' => 'success',
-                'message' => "Member {$user->nama} ({$pelanggan->kode_member}) berhasil didaftarkan.",
-                'member' => $pelanggan->load('user'),
+                'message' => "Member {$memberNama} ({$pelanggan->kode_member}) berhasil didaftarkan.",
+                'member' => $pelanggan,
             ]);
         }
 
-        return redirect()->back()->with('success', "Member {$user->nama} ({$pelanggan->kode_member}) berhasil didaftarkan.");
+        return redirect()->back()->with('success', "Member {$memberNama} ({$pelanggan->kode_member}) berhasil didaftarkan.");
     }
 
     /**
@@ -4118,25 +4349,73 @@ class DashboardController extends Controller
             'poin_tukar' => 'nullable|integer|min:0',
         ]);
 
-        $pelanggan = Pelanggan::with('user')->findOrFail($validated['pelanggan_id']);
+        $poinTukar = (int) ($validated['poin_tukar'] ?? 0);
 
-        if (! empty($validated['poin_tukar']) && $validated['poin_tukar'] > 0) {
-            $deduct = min($pelanggan->saldo_poin, $validated['poin_tukar']);
-            $pelanggan->decrement('saldo_poin', $deduct);
+        $result = DB::transaction(function () use ($validated, $poinTukar): array {
+            $pelanggan = Pelanggan::with('user')
+                ->where('pelanggan_id', $validated['pelanggan_id'])
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($poinTukar > 0) {
+                if ((int) $pelanggan->saldo_poin < $poinTukar) {
+                    return [
+                        'ok' => false,
+                        'message' => 'Saldo poin member tidak mencukupi untuk penukaran ini.',
+                    ];
+                }
+
+                $transaksi = ProgramLoyalitas::tukarVoucher($pelanggan->pelanggan_id, $poinTukar);
+                if (! $transaksi) {
+                    return [
+                        'ok' => false,
+                        'message' => 'Saldo poin member tidak mencukupi untuk penukaran ini.',
+                    ];
+                }
+            } else {
+                if (($pelanggan->progress_info['is_claimable'] ?? false) !== true) {
+                    return [
+                        'ok' => false,
+                        'message' => 'Member belum memenuhi syarat kunjungan untuk klaim hadiah milestone.',
+                    ];
+                }
+
+                $pelanggan->increment('hadiah_terklaim_count');
+            }
+
+            $notaRef = '#MTH-'.rand(8900, 9999);
+            $log = LogKlaimHadiah::create([
+                'pelanggan_id' => $pelanggan->pelanggan_id,
+                'nama_member' => $pelanggan->user?->nama ?? 'Member',
+                'nama_hadiah' => $validated['nama_hadiah'],
+                'tipe_klaim' => $validated['tipe_klaim'],
+                'nama_kasir' => Auth::user()->nama ?? 'Feri Anto',
+                'no_nota' => $notaRef,
+                'waktu_klaim' => now(),
+            ]);
+
+            return [
+                'ok' => true,
+                'pelanggan' => $pelanggan->fresh('user'),
+                'log' => $log,
+                'nota_ref' => $notaRef,
+            ];
+        });
+
+        if (! $result['ok']) {
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'status' => 'error',
+                    'message' => $result['message'],
+                ], 422);
+            }
+
+            return redirect()->back()->with('error', $result['message']);
         }
 
-        $pelanggan->increment('hadiah_terklaim_count');
-
-        $notaRef = '#MTH-'.rand(8900, 9999);
-        $log = LogKlaimHadiah::create([
-            'pelanggan_id' => $pelanggan->pelanggan_id,
-            'nama_member' => $pelanggan->user?->nama ?? 'Member',
-            'nama_hadiah' => $validated['nama_hadiah'],
-            'tipe_klaim' => $validated['tipe_klaim'],
-            'nama_kasir' => Auth::user()->nama ?? 'Feri Anto',
-            'no_nota' => $notaRef,
-            'waktu_klaim' => now(),
-        ]);
+        $pelanggan = $result['pelanggan'];
+        $notaRef = $result['nota_ref'];
+        $log = $result['log'];
 
         if ($request->expectsJson()) {
             return response()->json([
@@ -4876,11 +5155,13 @@ class DashboardController extends Controller
 
         $tierBaru = $member->loyalty_tier;
         if ($member->total_kunjungan >= 20) {
-            $tierBaru = 'VIP Club';
+            $tierBaru = 'VIP Platinum';
         } elseif ($member->total_kunjungan >= 10) {
-            $tierBaru = 'Tier Emas';
+            $tierBaru = 'Emas';
         } elseif ($member->total_kunjungan >= 5) {
-            $tierBaru = 'Tier Reguler';
+            $tierBaru = 'Reguler';
+        } elseif (blank($tierBaru)) {
+            $tierBaru = 'Pemula';
         }
 
         $member->update([
@@ -4898,8 +5179,10 @@ class DashboardController extends Controller
     public function memberTukarPoin(Request $request, $pelangganId)
     {
         $request->validate([
-            'jumlah_poin' => 'required|integer|min:1',
+            'jumlah_poin' => 'required|integer|min:'.ProgramLoyalitas::MINIMUM_REDEEM_POINTS,
             'nama_reward' => 'required|string|max:150',
+        ], [
+            'jumlah_poin.min' => 'Penukaran poin minimal '.ProgramLoyalitas::MINIMUM_REDEEM_POINTS.' pts.',
         ]);
 
         $member = Pelanggan::with('user')->findOrFail($pelangganId);

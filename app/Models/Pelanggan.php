@@ -137,19 +137,81 @@ class Pelanggan extends Model
             ];
         }
 
-        // 1 to 4
+        // 0 to 4 kunjungan
         $isClaimed = ($this->hadiah_terklaim_count >= 1);
+
+        if ($isClaimed) {
+            return [
+                'current' => $k,
+                'target' => 5,
+                'percent' => round(($k / 5) * 100),
+                'label' => "{$k}x Kunjungan",
+                'sub' => 'Kurang '.max(1, 5 - $k).'x lagi dapat Gratis 5 Hlm Warna',
+                'target_badge' => "{$k}/5",
+                'is_claimable' => false,
+                'reward_name' => 'Jilid Lakban / Map',
+                'claim_type' => 'starter',
+            ];
+        }
+
+        if ($k < 3) {
+            return [
+                'current' => $k,
+                'target' => 3,
+                'percent' => round(($k / 3) * 100),
+                'label' => "{$k}x Kunjungan",
+                'sub' => 'Kurang '.(3 - $k).'x kunjungan lagi untuk hadiah pertama',
+                'target_badge' => "{$k}/3",
+                'is_claimable' => false,
+                'reward_name' => 'Jilid Lakban / Map',
+                'claim_type' => 'starter',
+            ];
+        }
 
         return [
             'current' => $k,
-            'target' => 5,
-            'percent' => round(($k / 5) * 100),
+            'target' => 3,
+            'percent' => 100,
             'label' => "{$k}x Kunjungan",
-            'sub' => $isClaimed ? '1x lagi dapat Gratis 5 Hlm Warna' : 'Tercapai Kunjungan ke-3!',
-            'target_badge' => $isClaimed ? "{$k}/5" : '3/3',
-            'is_claimable' => ($k >= 3 && ! $isClaimed),
+            'sub' => 'Tercapai Kunjungan ke-3!',
+            'target_badge' => '3/3 SELESAI',
+            'is_claimable' => true,
             'reward_name' => 'Jilid Lakban / Map',
             'claim_type' => 'starter',
         ];
+    }
+
+    /**
+     * Generate a unique member code (MTH-XXXX) starting from the given sequence number,
+     * skipping any code that already exists so deleted rows never cause collisions.
+     */
+    public static function generateUniqueKodeMember(?int $startSequence = null): string
+    {
+        $sequence = max(1, $startSequence ?? ((int) (static::max('pelanggan_id') ?? 0) + 1));
+
+        do {
+            $code = 'MTH-'.str_pad((string) $sequence, 4, '0', STR_PAD_LEFT);
+            $sequence++;
+        } while (static::where('kode_member', $code)->exists());
+
+        return $code;
+    }
+
+    /**
+     * Fixed counter discount (Rupiah) granted at the walk-in cashier for each loyalty tier.
+     */
+    public static function discountForTier(?string $tier): int
+    {
+        return match ($tier) {
+            'Reguler' => 2500,
+            'Emas' => 5000,
+            'VIP Platinum' => 10000,
+            default => 0,
+        };
+    }
+
+    public function getTierDiscountAttribute(): int
+    {
+        return static::discountForTier($this->loyalty_tier ?? 'Pemula');
     }
 }

@@ -449,16 +449,26 @@
             <!-- KANBAN BOARD VIEW (OPTIONAL ALTERNATIVE)   -->
             <!-- ========================================== -->
             <div id="view-kanban-container" class="hidden grid grid-cols-1 md:grid-cols-4 gap-4">
-                
-                <!-- Col 1: Diterima -->
+                @php
+                    $kanbanSource = $kanbanList ?? $antreanList;
+                    $kanbanCol1 = $kanbanSource->filter(fn ($item) => in_array(strtolower(trim((string) ($item->status_alur ?? ''))), ['menunggu', 'order masuk', 'diterima'], true));
+                    $kanbanCol2 = $kanbanSource->filter(fn ($item) => in_array(strtolower(trim((string) ($item->status_alur ?? ''))), ['sedang diproses', 'sedang cetak', 'cetak', 'salin', 'proses'], true));
+                    $kanbanCol3 = $kanbanSource->filter(fn ($item) => in_array(strtolower(trim((string) ($item->status_alur ?? ''))), ['sedang jilid', 'menunggu bahan', 'finishing'], true));
+                    $kanbanCol4 = $kanbanSource->filter(fn ($item) => in_array(strtolower(trim((string) ($item->status_alur ?? ''))), ['siap diambil', 'siap', 'siap_pickup'], true));
+                @endphp
+
+                <!-- Col 1: Order Masuk / Diterima -->
                 <div class="bg-slate-100/70 rounded-2xl p-4 border border-slate-200/80 space-y-3">
                     <div class="flex items-center justify-between pb-2 border-b border-slate-200 font-bold text-xs text-slate-700">
-                        <span>DITERIMA / ORDER MASUK</span>
-                        <span class="bg-slate-200 px-2 py-0.5 rounded-full text-[10px] font-mono">{{ $workshopData['diterima'] }}</span>
+                        <span>ORDER MASUK / DITERIMA</span>
+                        <span class="bg-slate-200 px-2 py-0.5 rounded-full text-[10px] font-mono">{{ $kanbanCol1->count() }}</span>
                     </div>
                     <div class="space-y-2.5">
-                        @forelse($antreanList->where('status_alur', 'Diterima') as $q)
-                            @php $pesanan = $q->pesanan; @endphp
+                        @forelse($kanbanCol1 as $q)
+                            @php
+                                $pesanan = $q->pesanan;
+                                $isMenungguMasuk = in_array(strtolower(trim((string) ($q->status_alur ?? ''))), ['menunggu', 'order masuk'], true);
+                            @endphp
                             <div class="bg-white p-3.5 rounded-xl border border-slate-200 shadow-2xs space-y-1.5 text-xs antrean-kanban-card" data-search="{{ strtolower($q->kode_antrean . ' ' . ($pesanan?->nomor_nota ?? '') . ' ' . str_replace('#', '', $pesanan?->nomor_nota ?? '') . ' ' . ($pesanan?->display_name ?? '') . ' ' . ($pesanan?->display_judul ?? '')) }}">
                                 <div class="flex justify-between items-center">
                                     <span class="font-bold text-blue-700 font-mono">{{ $q->kode_antrean }}</span>
@@ -466,13 +476,16 @@
                                 </div>
                                 <h5 class="font-bold text-slate-800 leading-tight">{{ $q->pesanan?->display_name }}</h5>
                                 <p class="text-[11px] text-slate-500 truncate">{{ $q->pesanan?->display_judul }}</p>
-                                <div class="grid grid-cols-2 gap-1.5 mt-2">
-                                    <button type="button" onclick="actionAntrean({{ $q->antrean_id }}, 'proses_cetak')" class="py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-[11px] font-bold transition">
-                                        Proses Cetak
-                                    </button>
-                                    <button type="button" onclick="actionAntrean({{ $q->antrean_id }}, 'selesai')" class="py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold transition">
-                                        Selesai
-                                    </button>
+                                <div class="mt-2">
+                                    @if($isMenungguMasuk)
+                                        <button type="button" onclick="actionAntrean({{ $q->antrean_id }}, 'terima')" class="w-full py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold transition">
+                                            Terima
+                                        </button>
+                                    @else
+                                        <button type="button" onclick="actionAntrean({{ $q->antrean_id }}, 'proses')" class="w-full py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-[11px] font-bold transition">
+                                            Proses
+                                        </button>
+                                    @endif
                                 </div>
                             </div>
                         @empty
@@ -481,14 +494,14 @@
                     </div>
                 </div>
 
-                <!-- Col 2: Sedang Cetak -->
+                <!-- Col 2: Sedang Diproses -->
                 <div class="bg-blue-50/50 rounded-2xl p-4 border border-blue-200/60 space-y-3">
                     <div class="flex items-center justify-between pb-2 border-b border-blue-200 font-bold text-xs text-blue-900">
-                        <span>SEDANG CETAK</span>
-                        <span class="bg-blue-100 text-blue-800 px-2 py-0.5 rounded-full text-[10px] font-mono">Mesin Aktif</span>
+                        <span>SEDANG DIPROSES</span>
+                        <span class="bg-blue-100 text-blue-800 px-2 py-0.5 rounded-full text-[10px] font-mono">{{ $kanbanCol2->count() }}</span>
                     </div>
                     <div class="space-y-2.5">
-                        @forelse($antreanList->where('status_alur', 'Sedang Cetak') as $q)
+                        @forelse($kanbanCol2 as $q)
                             @php $pesanan = $q->pesanan; @endphp
                             <div class="bg-white p-3.5 rounded-xl border border-blue-200 shadow-2xs space-y-1.5 text-xs antrean-kanban-card" data-search="{{ strtolower($q->kode_antrean . ' ' . ($pesanan?->nomor_nota ?? '') . ' ' . str_replace('#', '', $pesanan?->nomor_nota ?? '') . ' ' . ($pesanan?->display_name ?? '') . ' ' . ($pesanan?->display_judul ?? '')) }}">
                                 <div class="flex justify-between items-center">
@@ -497,8 +510,8 @@
                                 </div>
                                 <h5 class="font-bold text-slate-800 leading-tight">{{ $q->pesanan?->display_name }}</h5>
                                 <p class="text-[11px] text-slate-500 truncate">{{ $q->nama_mesin }} • {{ $q->nama_operator }}</p>
-                                <button type="button" onclick="actionAntrean({{ $q->antrean_id }}, 'selesai')" class="mt-2 w-full py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold transition">
-                                    Selesai Cetak →
+                                <button type="button" onclick="actionAntrean({{ $q->antrean_id }}, 'siap')" class="mt-2 w-full py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold transition">
+                                    Siap Diambil →
                                 </button>
                             </div>
                         @empty
@@ -511,10 +524,10 @@
                 <div class="bg-amber-50/50 rounded-2xl p-4 border border-amber-200/60 space-y-3">
                     <div class="flex items-center justify-between pb-2 border-b border-amber-200 font-bold text-xs text-amber-900">
                         <span>FINISHING / JILID</span>
-                        <span class="bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full text-[10px] font-mono">Meja Jilid</span>
+                        <span class="bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full text-[10px] font-mono">{{ $kanbanCol3->count() }}</span>
                     </div>
                     <div class="space-y-2.5">
-                        @forelse($antreanList->where('status_alur', 'Sedang Jilid') as $q)
+                        @forelse($kanbanCol3 as $q)
                             @php $pesanan = $q->pesanan; @endphp
                             <div class="bg-white p-3.5 rounded-xl border border-amber-200 shadow-2xs space-y-1.5 text-xs antrean-kanban-card" data-search="{{ strtolower($q->kode_antrean . ' ' . ($pesanan?->nomor_nota ?? '') . ' ' . str_replace('#', '', $pesanan?->nomor_nota ?? '') . ' ' . ($pesanan?->display_name ?? '') . ' ' . ($pesanan?->display_judul ?? '')) }}">
                                 <div class="flex justify-between items-center">
@@ -523,8 +536,8 @@
                                 </div>
                                 <h5 class="font-bold text-slate-800 leading-tight">{{ $q->pesanan?->display_name }}</h5>
                                 <p class="text-[11px] text-slate-500 truncate">{{ $q->pesanan?->display_spesifikasi }}</p>
-                                <button type="button" onclick="actionAntrean({{ $q->antrean_id }}, 'selesai')" class="mt-2 w-full py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-bold transition">
-                                    Siap Rak Loket →
+                                <button type="button" onclick="actionAntrean({{ $q->antrean_id }}, 'siap')" class="mt-2 w-full py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-bold transition">
+                                    Siap Diambil →
                                 </button>
                             </div>
                         @empty
@@ -533,14 +546,14 @@
                     </div>
                 </div>
 
-                <!-- Col 4: Siap Diambil -->
+                <!-- Col 4: Siap di Rak Loket -->
                 <div class="bg-emerald-50/50 rounded-2xl p-4 border border-emerald-200/60 space-y-3">
                     <div class="flex items-center justify-between pb-2 border-b border-emerald-200 font-bold text-xs text-emerald-900">
                         <span>SIAP DI RAK LOKET</span>
-                        <span class="bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full text-[10px] font-mono">{{ $workshopData['siap'] }}</span>
+                        <span class="bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full text-[10px] font-mono">{{ $kanbanCol4->count() }}</span>
                     </div>
                     <div class="space-y-2.5">
-                        @forelse($antreanList->where('status_alur', 'Siap Diambil') as $q)
+                        @forelse($kanbanCol4 as $q)
                             @php $pesanan = $q->pesanan; @endphp
                             <div class="bg-white p-3.5 rounded-xl border border-emerald-200 shadow-2xs space-y-1.5 text-xs antrean-kanban-card" data-search="{{ strtolower($q->kode_antrean . ' ' . ($pesanan?->nomor_nota ?? '') . ' ' . str_replace('#', '', $pesanan?->nomor_nota ?? '') . ' ' . ($pesanan?->display_name ?? '') . ' ' . ($pesanan?->display_judul ?? '')) }}">
                                 <div class="flex justify-between items-center">
@@ -549,9 +562,21 @@
                                 </div>
                                 <h5 class="font-bold text-slate-800 leading-tight">{{ $q->pesanan?->display_name }}</h5>
                                 <p class="text-[11px] text-slate-500 truncate">{{ $q->pesanan?->display_judul }}</p>
-                                <button type="button" onclick="actionAntrean({{ $q->antrean_id }}, 'serahkan')" class="mt-2 w-full py-1.5 rounded-lg bg-[#78350f] hover:bg-slate-900 text-white text-[11px] font-bold transition">
-                                    Serahkan ke Pelanggan ✓
-                                </button>
+                                <form id="kanban-handover-form-{{ $q->antrean_id }}" action="{{ route('admin.antrean.action', $q->antrean_id) }}" method="POST" class="mt-2">
+                                    @csrf
+                                    <input type="hidden" name="action" value="serahkan">
+                                    <button
+                                        type="button"
+                                        data-form-id="kanban-handover-form-{{ $q->antrean_id }}"
+                                        data-nota="{{ $pesanan?->nomor_nota ?? '#MF-'.str_pad((string) $q->pesanan_id, 3, '0', STR_PAD_LEFT) }}"
+                                        data-pelanggan="{{ $pesanan?->display_name ?? 'Pelanggan Toko' }}"
+                                        data-items="{{ $pesanan?->spesifikasi ?? $pesanan?->display_judul ?? 'Pesanan Toko' }}"
+                                        onclick="openModalKonfirmasiAmbilAtk(this)"
+                                        class="w-full py-1.5 rounded-lg bg-[#78350f] hover:bg-slate-900 text-white text-[11px] font-bold transition"
+                                    >
+                                        Serahkan ke Pelanggan ✓
+                                    </button>
+                                </form>
                             </div>
                         @empty
                             <div class="text-center py-6 text-slate-400 text-xs italic">Rak loket kosong</div>

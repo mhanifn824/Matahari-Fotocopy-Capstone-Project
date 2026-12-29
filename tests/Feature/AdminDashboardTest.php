@@ -6,6 +6,7 @@ use App\Models\AntreanMesin;
 use App\Models\BerkasDokumen;
 use App\Models\DetailPesanan;
 use App\Models\InventarisStok;
+use App\Models\LaporanOmzet;
 use App\Models\Pelanggan;
 use App\Models\Pesanan;
 use App\Models\ProdukLayanan;
@@ -1061,5 +1062,304 @@ class AdminDashboardTest extends TestCase
             'message' => 'Maaf, stok bahan baku/produk Kertas Kalkir A3 Transparan sedang kosong (0). Pesanan tidak dapat diproses.',
         ]);
         $this->assertSame($initialOrderCount, Pesanan::count());
+    }
+
+    public function test_dashboard_update_queue_status_selesai_purges_berkas_and_siap_preserves_unpaid_status(): void
+    {
+        Storage::fake('local');
+
+        $pelanggan = $this->customer->pelanggan;
+        $pelanggan->update([
+            'saldo_poin' => 50,
+            'total_kunjungan' => 1,
+            'total_belanja' => 0,
+            'loyalty_tier' => 'Pemula',
+        ]);
+
+        $storedPath = 'berkas_pelanggan/uu_pdp_dashboard_test.pdf';
+        Storage::disk('local')->put($storedPath, '%PDF-1.4 fake document content');
+
+        $berkas = BerkasDokumen::create([
+            'pelanggan_id' => $pelanggan->pelanggan_id,
+            'nama_file' => 'uu_pdp_dashboard_test.pdf',
+            'file_path' => $storedPath,
+            'ukuran_file' => 1024,
+            'jumlah_halaman' => 20,
+            'status_validasi' => 'valid (300 DPI)',
+        ]);
+
+        $pesanan = Pesanan::create([
+            'pelanggan_id' => $pelanggan->pelanggan_id,
+            'nama_pemesan' => $this->customer->nama,
+            'judul_dokumen' => 'Dokumen Rahasia Pelanggan',
+            'spesifikasi' => 'Kertas HVS A4 70gr • Hitam Putih',
+            'jenis_pesanan' => 'online',
+            'total_harga' => 25000,
+            'volume_halaman' => 20,
+            'status_pesanan' => 'proses',
+            'stok_terpotong' => false,
+            'poin_teralokasi' => false,
+            'metode_pembayaran' => 'TUNAI',
+            'waktu_pesan' => now(),
+        ]);
+
+        DetailPesanan::create([
+            'pesanan_id' => $pesanan->pesanan_id,
+            'produk_id' => $this->product->produk_id,
+            'berkas_id' => $berkas->berkas_id,
+            'kuantitas' => 1,
+            'sub_total' => 25000,
+        ]);
+
+        $antrean = AntreanMesin::create([
+            'pesanan_id' => $pesanan->pesanan_id,
+            'nomor_tiket' => 11,
+            'status_antrean' => 'cetak',
+            'status_alur' => 'Sedang Cetak',
+            'status_pembayaran' => 'belum_lunas',
+            'estimasi_waktu' => 15,
+        ]);
+
+        // 1. Update status to 'siap' MUST preserve 'belum_lunas' and MUST NOT allocate points yet
+        $siapRes = $this->actingAs($this->admin)->postJson(route('admin.dashboard.queue.status', $antrean), [
+            'status' => 'siap',
+        ]);
+
+        $siapRes->assertOk();
+        $this->assertSame('siap', $antrean->fresh()->status_antrean);
+        $this->assertSame('belum_lunas', $antrean->fresh()->status_pembayaran);
+        $this->assertFalse($pesanan->fresh()->poin_teralokasi);
+        $this->assertSame(50, $pelanggan->fresh()->saldo_poin);
+        Storage::disk('local')->assertExists($storedPath);
+
+        // 2. Update status to 'selesai' marks lunas + selesai, purges file (UU PDP), allocates points once, and syncs LaporanOmzet
+        $selesaiRes = $this->actingAs($this->admin)->postJson(route('admin.dashboard.queue.status', $antrean), [
+            'status' => 'selesai',
+        ]);
+
+        $selesaiRes->assertOk();
+        $this->assertSame('selesai', $antrean->fresh()->status_antrean);
+        $this->assertSame('lunas', $antrean->fresh()->status_pembayaran);
+        $this->assertSame('selesai', $pesanan->fresh()->status_pesanan);
+        $this->assertTrue($pesanan->fresh()->poin_teralokasi);
+        $this->assertSame('terhapus otomatis (UU PDP)', $berkas->fresh()->status_validasi);
+        Storage::disk('local')->assertMissing($storedPath);
+
+        $pointsAfterSelesai = $pelanggan->fresh()->saldo_poin;
+        $this->assertGreaterThan(50, $pointsAfterSelesai);
+
+        // LaporanOmzet synchronized for current month with Rp 25.000 online paid order
+        $laporan = LaporanOmzet::where('periode', now()->format('Y-m'))->first();
+        $this->assertNotNull($laporan);
+        $this->assertSame(25000.0, (float) $laporan->total_pendapatan_online);
+
+        // Calling 'selesai' a second time remains idempotent for loyalty points
+        $this->actingAs($this->admin)->postJson(route('admin.dashboard.queue.status', $antrean), [
+            'status' => 'selesai',
+        ])->assertOk();
+        $this->assertSame($pointsAfterSelesai, $pelanggan->fresh()->saldo_poin);
+    }
+
+    public function test_dashboard_live_data_includes_weekly_revenue_trend(): void
+    {
+        // Paid order in current week (2 days ago): Rp 60.000
+        $paidCurrent = Pesanan::create([
+            'nama_pemesan' => 'Pelanggan Lunas Minggu Ini',
+            'jenis_pesanan' => 'walk-in',
+            'total_harga' => 60000,
+            'status_pesanan' => 'selesai',
+            'metode_pembayaran' => 'QRIS',
+            'waktu_pesan' => now()->subDays(2),
+        ]);
+        $this->assertNotNull($paidCurrent);
+
+        // Paid order 2 weeks ago (10 days ago): Rp 40.000
+        Pesanan::create([
+            'nama_pemesan' => 'Pelanggan Lunas Minggu Lalu',
+            'jenis_pesanan' => 'walk-in',
+            'total_harga' => 40000,
+            'status_pesanan' => 'selesai',
+            'metode_pembayaran' => 'TUNAI',
+            'waktu_pesan' => now()->subDays(10),
+        ]);
+
+        // Unpaid cash online order in current week: Rp 99.000 (MUST be excluded by Pesanan::terbayar())
+        $unpaidOrder = Pesanan::create([
+            'pelanggan_id' => $this->customer->pelanggan->pelanggan_id,
+            'nama_pemesan' => 'Pelanggan Belum Bayar',
+            'jenis_pesanan' => 'online',
+            'kategori_layanan' => 'Retail ATK',
+            'total_harga' => 99000,
+            'status_pesanan' => 'menunggu',
+            'metode_pembayaran' => 'TUNAI',
+            'waktu_pesan' => now()->subDay(),
+        ]);
+
+        AntreanMesin::create([
+            'pesanan_id' => $unpaidOrder->pesanan_id,
+            'nomor_tiket' => 21,
+            'status_antrean' => 'siap',
+            'status_alur' => 'Siap Diambil',
+            'status_pembayaran' => 'belum_lunas',
+            'estimasi_waktu' => 10,
+        ]);
+
+        $response = $this->actingAs($this->admin)->getJson(route('admin.dashboard.live-data'));
+
+        $response->assertOk();
+        $tren4Minggu = $response->json('stats.tren_4_minggu');
+        $this->assertIsArray($tren4Minggu);
+        $this->assertCount(4, $tren4Minggu);
+
+        foreach ($tren4Minggu as $entry) {
+            $this->assertArrayHasKey('label', $entry);
+            $this->assertArrayHasKey('revenue', $entry);
+            $this->assertArrayHasKey('is_current', $entry);
+        }
+
+        // Only paid orders (60.000 + 40.000 = 100.000) counted; unpaid 99.000 excluded
+        $this->assertSame(60000.0, (float) $tren4Minggu[3]['revenue']);
+        $this->assertTrue($tren4Minggu[3]['is_current']);
+        $this->assertSame(40000.0, (float) $tren4Minggu[2]['revenue']);
+        $this->assertSame(100000.0, (float) array_sum(array_column($tren4Minggu, 'revenue')));
+    }
+
+    public function test_admin_walkin_page_renders_tarif_management_modal_and_real_members(): void
+    {
+        $pelanggan = $this->customer->pelanggan;
+        $pelanggan->update([
+            'kode_member' => 'MTH-0777',
+            'loyalty_tier' => 'Reguler',
+            'saldo_poin' => 180,
+        ]);
+
+        $response = $this->actingAs($this->admin)->get(route('admin.walkin.index'));
+
+        $response->assertOk();
+        $response->assertSee('Kelola Tarif Layanan');
+        $response->assertSee('id="modalKelolaTarif"', false);
+        $response->assertSee(route('admin.tarif.store'), false);
+        $response->assertSee(route('admin.tarif.update', $this->product), false);
+        $response->assertSee('MTH-0777 - Bagas Wicaksono - 081234567899 (Reguler)');
+        $response->assertDontSee('MTH-8821');
+    }
+
+    public function test_admin_antrean_kanban_displays_all_active_printing_statuses_simultaneously_on_default_tab(): void
+    {
+        $pesananMenunggu = Pesanan::create([
+            'pelanggan_id' => $this->customer->pelanggan->pelanggan_id,
+            'nama_pemesan' => 'Pelanggan Kanban Menunggu',
+            'judul_dokumen' => 'Dokumen Order Masuk Kanban',
+            'kategori_layanan' => 'Fotokopi & Print B/W',
+            'spesifikasi' => 'HVS A4 70gr • Hitam Putih',
+            'jenis_pesanan' => 'online',
+            'total_harga' => 12000,
+            'status_pesanan' => 'menunggu',
+            'metode_pembayaran' => 'QRIS',
+            'waktu_pesan' => now(),
+        ]);
+        $antreanMenunggu = AntreanMesin::create([
+            'pesanan_id' => $pesananMenunggu->pesanan_id,
+            'nomor_tiket' => 101,
+            'status_antrean' => 'menunggu',
+            'status_alur' => 'Menunggu',
+            'nama_mesin' => 'Mesin Konica 1',
+            'nama_operator' => 'Budi',
+            'estimasi_waktu' => 15,
+        ]);
+
+        $pesananProses = Pesanan::create([
+            'pelanggan_id' => $this->customer->pelanggan->pelanggan_id,
+            'nama_pemesan' => 'Pelanggan Kanban Diproses',
+            'judul_dokumen' => 'Dokumen Sedang Diproses Kanban',
+            'kategori_layanan' => 'Fotokopi & Print B/W',
+            'spesifikasi' => 'HVS A4 80gr • Warna',
+            'jenis_pesanan' => 'online',
+            'total_harga' => 24000,
+            'status_pesanan' => 'proses',
+            'metode_pembayaran' => 'QRIS',
+            'waktu_pesan' => now(),
+        ]);
+        $antreanProses = AntreanMesin::create([
+            'pesanan_id' => $pesananProses->pesanan_id,
+            'nomor_tiket' => 102,
+            'status_antrean' => 'cetak',
+            'status_alur' => 'Sedang Diproses',
+            'nama_mesin' => 'Mesin Ricoh 2',
+            'nama_operator' => 'Sari',
+            'estimasi_waktu' => 20,
+        ]);
+
+        $pesananSiap = Pesanan::create([
+            'pelanggan_id' => $this->customer->pelanggan->pelanggan_id,
+            'nama_pemesan' => 'Pelanggan Kanban Siap',
+            'judul_dokumen' => 'Dokumen Siap Diambil Kanban',
+            'kategori_layanan' => 'Fotokopi & Print B/W',
+            'spesifikasi' => 'Art Paper A3 150gr • Warna',
+            'jenis_pesanan' => 'online',
+            'total_harga' => 35000,
+            'status_pesanan' => 'siap',
+            'metode_pembayaran' => 'QRIS',
+            'waktu_pesan' => now(),
+        ]);
+        $antreanSiap = AntreanMesin::create([
+            'pesanan_id' => $pesananSiap->pesanan_id,
+            'nomor_tiket' => 103,
+            'status_antrean' => 'siap',
+            'status_alur' => 'Siap Diambil',
+            'nama_mesin' => 'Mesin Ricoh 2',
+            'nama_operator' => 'Sari',
+            'estimasi_waktu' => 5,
+        ]);
+
+        // Completed printing order & Retail ATK order MUST NOT appear in active printing Kanban
+        $pesananSelesai = Pesanan::create([
+            'pelanggan_id' => $this->customer->pelanggan->pelanggan_id,
+            'nama_pemesan' => 'Pelanggan Kanban Selesai',
+            'judul_dokumen' => 'Dokumen Sudah Selesai Kanban',
+            'kategori_layanan' => 'Fotokopi & Print B/W',
+            'jenis_pesanan' => 'online',
+            'total_harga' => 10000,
+            'status_pesanan' => 'selesai',
+            'metode_pembayaran' => 'QRIS',
+            'waktu_pesan' => now(),
+        ]);
+        AntreanMesin::create([
+            'pesanan_id' => $pesananSelesai->pesanan_id,
+            'nomor_tiket' => 104,
+            'status_antrean' => 'selesai',
+            'status_alur' => 'Selesai',
+            'nama_mesin' => 'Mesin Konica 1',
+            'estimasi_waktu' => 0,
+        ]);
+
+        // Open default tab ('Order Masuk')
+        $response = $this->actingAs($this->admin)->get(route('admin.antrean.index'));
+        $response->assertOk();
+
+        // Extract only #view-kanban-container section HTML to assert Kanban contents directly
+        $html = $response->getContent();
+        $kanbanStart = strpos($html, 'id="view-kanban-container"');
+        $atkSectionStart = strpos($html, 'id="section-atk"');
+        $this->assertNotFalse($kanbanStart);
+        $this->assertNotFalse($atkSectionStart);
+        $kanbanHtml = substr($html, $kanbanStart, $atkSectionStart - $kanbanStart);
+
+        $this->assertStringContainsString('ORDER MASUK / DITERIMA', $kanbanHtml);
+        $this->assertStringContainsString('SEDANG DIPROSES', $kanbanHtml);
+        $this->assertStringContainsString('FINISHING / JILID', $kanbanHtml);
+        $this->assertStringContainsString('SIAP DI RAK LOKET', $kanbanHtml);
+
+        $this->assertStringContainsString('Pelanggan Kanban Menunggu', $kanbanHtml);
+        $this->assertStringContainsString("actionAntrean({$antreanMenunggu->antrean_id}, 'terima')", $kanbanHtml);
+
+        $this->assertStringContainsString('Pelanggan Kanban Diproses', $kanbanHtml);
+        $this->assertStringContainsString("actionAntrean({$antreanProses->antrean_id}, 'siap')", $kanbanHtml);
+
+        $this->assertStringContainsString('Pelanggan Kanban Siap', $kanbanHtml);
+        $this->assertStringContainsString("kanban-handover-form-{$antreanSiap->antrean_id}", $kanbanHtml);
+        $this->assertStringContainsString('openModalKonfirmasiAmbilAtk(this)', $kanbanHtml);
+
+        $this->assertStringNotContainsString('Pelanggan Kanban Selesai', $kanbanHtml);
     }
 }

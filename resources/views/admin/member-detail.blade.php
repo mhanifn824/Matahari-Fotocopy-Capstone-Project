@@ -70,8 +70,22 @@
         </div>
         @endif
 
+        <!-- VALIDATION ERRORS -->
+        @if($errors->any())
+        <div id="validationErrorAlert" class="mx-4 md:mx-8 mt-4 p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold flex items-center justify-between shadow-xs">
+            <div class="flex items-center gap-2.5">
+                <span class="font-bold">⚠️</span>
+                <span>{{ $errors->first() }}</span>
+            </div>
+            <button type="button" onclick="document.getElementById('validationErrorAlert').remove()" class="text-rose-600 hover:text-rose-900 font-bold ml-4">✕</button>
+        </div>
+        @endif
+
         @php
             $prog = $member->progress_info;
+            $minRedeemPoin = \App\Models\ProgramLoyalitas::MINIMUM_REDEEM_POINTS;
+            $defaultRedeemPoin = $member->saldo_poin > 0 ? min($minRedeemPoin, $member->saldo_poin) : $minRedeemPoin;
+            $canRedeemPoin = $member->saldo_poin >= $minRedeemPoin;
         @endphp
 
         <!-- HEADER & BREADCRUMB -->
@@ -117,7 +131,7 @@
                                     </span>
                                     @endif
                                     <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-50 text-amber-800 border border-amber-200">
-                                        {{ $member->loyalty_tier ?? 'Member Aktif' }}
+                                        {{ $member->loyalty_tier ?? 'Pemula' }}
                                     </span>
                                 </div>
                                 <p class="text-xs text-slate-500 mt-1 font-mono">
@@ -252,7 +266,7 @@
                             </div>
                             <div>
                                 <h3 class="text-sm font-black text-slate-900">Tukar Poin (Redeem)</h3>
-                                <p class="text-[11px] text-slate-400">Potong saldo poin untuk voucher / hadiah</p>
+                                <p class="text-[11px] text-slate-400">Minimal {{ $minRedeemPoin }} pts untuk voucher / hadiah</p>
                             </div>
                         </div>
 
@@ -261,17 +275,17 @@
                             <div>
                                 <label class="block font-bold text-slate-700 mb-1">Pilih Paket Penukaran Cepat</label>
                                 <select onchange="pilihPaketRedeem(this)" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
-                                    <option value="10|Gratis Jilid Lakban / Map">10 Poin → Gratis Jilid Lakban / Map</option>
-                                    <option value="25|Voucher Cetak Rp 10.000">25 Poin → Voucher Cetak Rp 10.000</option>
-                                    <option value="50|Voucher Cetak Rp 25.000">50 Poin → Voucher Cetak Rp 25.000</option>
-                                    <option value="100|Flashdisk Sandisk 32GB">100 Poin → Flashdisk Sandisk 32GB</option>
+                                    <option value="100|Gratis Jilid Lakban / Map">100 Poin → Gratis Jilid Lakban / Map</option>
+                                    <option value="200|Voucher Cetak Rp 10.000">200 Poin → Voucher Cetak Rp 10.000</option>
+                                    <option value="350|Voucher Cetak Rp 25.000">350 Poin → Voucher Cetak Rp 25.000</option>
+                                    <option value="750|Flashdisk Sandisk 32GB">750 Poin → Flashdisk Sandisk 32GB</option>
                                 </select>
                             </div>
 
                             <div class="grid grid-cols-2 gap-2.5">
                                 <div>
                                     <label class="block font-bold text-slate-700 mb-1">Poin Dipotong</label>
-                                    <input type="number" id="redeemPoinInput" name="jumlah_poin" value="10" min="1" max="{{ max(1, $member->saldo_poin) }}" required class="w-full px-3 py-2 rounded-xl border border-slate-200 font-mono font-extrabold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                    <input type="number" id="redeemPoinInput" name="jumlah_poin" value="{{ $canRedeemPoin ? $minRedeemPoin : $defaultRedeemPoin }}" min="{{ $minRedeemPoin }}" max="{{ max($minRedeemPoin, $member->saldo_poin) }}" required class="w-full px-3 py-2 rounded-xl border border-slate-200 font-mono font-extrabold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500">
                                 </div>
                                 <div>
                                     <label class="block font-bold text-slate-700 mb-1">Nama Hadiah</label>
@@ -279,8 +293,14 @@
                                 </div>
                             </div>
 
-                            <button type="submit" {{ $member->saldo_poin <= 0 ? 'disabled' : '' }} class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:bg-slate-300 disabled:cursor-not-allowed text-white font-extrabold text-xs shadow-sm transition active:scale-95">
-                                {{ $member->saldo_poin > 0 ? 'Konfirmasi Tukar & Potong Poin' : 'Saldo Poin Kosong (0 pts)' }}
+                            <button type="submit" {{ ! $canRedeemPoin ? 'disabled' : '' }} class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:bg-slate-300 disabled:cursor-not-allowed text-white font-extrabold text-xs shadow-sm transition active:scale-95">
+                                @if($canRedeemPoin)
+                                    Konfirmasi Tukar &amp; Potong Poin
+                                @elseif($member->saldo_poin > 0)
+                                    Saldo Belum Mencukupi (Min. {{ $minRedeemPoin }} pts)
+                                @else
+                                    Saldo Poin Kosong (0 pts)
+                                @endif
                             </button>
                         </form>
                     </div>

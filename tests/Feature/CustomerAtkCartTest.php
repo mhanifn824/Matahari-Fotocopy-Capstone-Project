@@ -90,27 +90,31 @@ class CustomerAtkCartTest extends TestCase
 
     public function test_customer_can_checkout_atk_cart_via_ajax_successfully(): void
     {
+        $expectedKertasSubTotal = (float) $this->stokKertas->estimasi_harga * 2;
+        $expectedPulpenSubTotal = (float) $this->stokPulpen->estimasi_harga * 5;
+        $expectedTotalHarga = $expectedKertasSubTotal + $expectedPulpenSubTotal;
+
         $items = [
             [
                 'stok_id' => $this->stokKertas->stok_id,
                 'nama_item' => $this->stokKertas->nama_bahan,
                 'kuantitas' => 2,
-                'harga_satuan' => 45000,
-                'sub_total' => 90000,
+                'harga_satuan' => $this->stokKertas->estimasi_harga,
+                'sub_total' => $expectedKertasSubTotal,
             ],
             [
                 'stok_id' => $this->stokPulpen->stok_id,
                 'nama_item' => $this->stokPulpen->nama_bahan,
                 'kuantitas' => 5,
-                'harga_satuan' => 4500,
-                'sub_total' => 22500,
+                'harga_satuan' => $this->stokPulpen->estimasi_harga,
+                'sub_total' => $expectedPulpenSubTotal,
             ],
         ];
 
         $response = $this->actingAs($this->customer)
             ->postJson(route('customer.cart.checkout'), [
                 'items' => $items,
-                'total_harga' => 112500,
+                'total_harga' => $expectedTotalHarga,
                 'metode_pembayaran' => 'qris',
                 'catatan' => 'Mohon disiapkan sebelum jam 2 siang',
             ]);
@@ -118,7 +122,7 @@ class CustomerAtkCartTest extends TestCase
         $response->assertStatus(200);
         $response->assertJson([
             'status' => 'success',
-            'total_harga' => 112500,
+            'total_harga' => $expectedTotalHarga,
             'metode_pembayaran' => 'QRIS',
         ]);
         $response->assertJsonStructure([
@@ -141,7 +145,7 @@ class CustomerAtkCartTest extends TestCase
         $this->assertNotNull($pesanan);
         $this->assertEquals('online', $pesanan->jenis_pesanan);
         $this->assertEquals('Retail ATK', $pesanan->kategori_layanan);
-        $this->assertEquals(112500, (float) $pesanan->total_harga);
+        $this->assertEquals($expectedTotalHarga, (float) $pesanan->total_harga);
         $this->assertStringContainsString('Kertas HVS A4 70gr PaperOne (2 Rim)', $pesanan->spesifikasi);
         $this->assertStringContainsString('Pulpen Faster C600 Hitam (5 Pcs)', $pesanan->spesifikasi);
         $this->assertStringContainsString('Mohon disiapkan sebelum jam 2 siang', $pesanan->spesifikasi);
@@ -159,22 +163,66 @@ class CustomerAtkCartTest extends TestCase
         $this->assertGreaterThan(50, $this->pelanggan->fresh()->saldo_poin);
     }
 
+    public function test_customer_atk_checkout_recalculates_authoritative_server_prices_and_blocks_tampering(): void
+    {
+        $expectedKertasSubTotal = (float) $this->stokKertas->estimasi_harga * 2;
+        $expectedPulpenSubTotal = (float) $this->stokPulpen->estimasi_harga * 3;
+        $expectedTotalHarga = $expectedKertasSubTotal + $expectedPulpenSubTotal;
+
+        $response = $this->actingAs($this->customer)
+            ->postJson(route('customer.cart.checkout'), [
+                'items' => [
+                    [
+                        'stok_id' => $this->stokKertas->stok_id,
+                        'nama_item' => $this->stokKertas->nama_bahan,
+                        'kuantitas' => 2,
+                        'harga_satuan' => 1,
+                        'sub_total' => 2,
+                    ],
+                    [
+                        'stok_id' => $this->stokPulpen->stok_id,
+                        'nama_item' => $this->stokPulpen->nama_bahan,
+                        'kuantitas' => 3,
+                        'harga_satuan' => 0,
+                        'sub_total' => 0,
+                    ],
+                ],
+                'total_harga' => 2,
+                'metode_pembayaran' => 'qris',
+            ]);
+
+        $response->assertOk();
+        $response->assertJson([
+            'status' => 'success',
+            'total_harga' => $expectedTotalHarga,
+        ]);
+
+        $pesanan = Pesanan::with('detailPesanan')->findOrFail($response->json('pesanan_id'));
+        $this->assertSame($expectedTotalHarga, (float) $pesanan->total_harga);
+        $this->assertEqualsCanonicalizing(
+            [$expectedKertasSubTotal, $expectedPulpenSubTotal],
+            $pesanan->detailPesanan->pluck('sub_total')->map(fn ($v) => (float) $v)->all()
+        );
+    }
+
     public function test_customer_can_checkout_atk_cart_via_form_with_cart_data_json(): void
     {
+        $expectedPrice = (float) $this->stokKertas->estimasi_harga;
+
         $items = [
             [
                 'stok_id' => $this->stokKertas->stok_id,
                 'nama_item' => $this->stokKertas->nama_bahan,
                 'kuantitas' => 1,
-                'harga_satuan' => 45000,
-                'sub_total' => 45000,
+                'harga_satuan' => $expectedPrice,
+                'sub_total' => $expectedPrice,
             ],
         ];
 
         $response = $this->actingAs($this->customer)
             ->post(route('customer.cart.checkout'), [
                 'cart_data' => json_encode($items),
-                'total_harga' => 45000,
+                'total_harga' => $expectedPrice,
                 'metode_pembayaran' => 'tunai',
                 'catatan' => 'Bayar tunai di kasir gerai',
             ]);
@@ -187,7 +235,7 @@ class CustomerAtkCartTest extends TestCase
 
         $pesanan = Pesanan::where('pelanggan_id', $this->pelanggan->pelanggan_id)->latest()->first();
         $this->assertNotNull($pesanan);
-        $this->assertEquals(45000, (float) $pesanan->total_harga);
+        $this->assertEquals($expectedPrice, (float) $pesanan->total_harga);
         $this->assertEquals('TUNAI', $pesanan->metode_pembayaran);
     }
 
@@ -408,18 +456,22 @@ class CustomerAtkCartTest extends TestCase
 
     public function test_unpaid_cash_atk_order_is_excluded_from_revenue_reports_until_handover(): void
     {
-        // 1. Pelanggan checkout keranjang ATK sebesar Rp 45.000 dengan metode Bayar di Kasir (tunai)
+        $expectedPrice = (float) $this->stokKertas->estimasi_harga;
+        $expectedFormatted = number_format($expectedPrice, 0, ',', '.');
+        $expectedRawInt = (string) (int) $expectedPrice;
+
+        // 1. Pelanggan checkout keranjang ATK dengan metode Bayar di Kasir (tunai)
         $checkoutRes = $this->actingAs($this->customer)->postJson(route('customer.cart.checkout'), [
             'items' => [
                 [
                     'stok_id' => $this->stokKertas->stok_id,
                     'nama_item' => $this->stokKertas->nama_bahan,
                     'kuantitas' => 1,
-                    'harga_satuan' => 45000,
-                    'sub_total' => 45000,
+                    'harga_satuan' => $expectedPrice,
+                    'sub_total' => $expectedPrice,
                 ],
             ],
-            'total_harga' => 45000,
+            'total_harga' => $expectedPrice,
             'metode_pembayaran' => 'tunai',
             'catatan' => 'Bayar tunai saat ambil di loket',
         ]);
@@ -431,24 +483,24 @@ class CustomerAtkCartTest extends TestCase
 
         $this->assertSame('belum_lunas', $antrean->status_pembayaran);
 
-        // 2. Sebelum diserahkan: seluruh laporan pendapatan & dashboard belum mengakui Rp 45.000 maupun nota tersebut
+        // 2. Sebelum diserahkan: seluruh laporan pendapatan & dashboard belum mengakui nominal maupun nota tersebut
         $laporanBefore = $this->actingAs($this->admin)->get(route('admin.laporan.index'));
         $laporanBefore->assertStatus(200);
         $laporanBefore->assertViewHas('totalPesananOmzet', 0.0);
         $laporanBefore->assertDontSee($nomorNota);
-        $laporanBefore->assertDontSee('Rp 45.000');
+        $laporanBefore->assertDontSee('Rp '.$expectedFormatted);
 
         $transaksiBefore = $this->actingAs($this->admin)->get(route('admin.laporan.transaksi'));
         $transaksiBefore->assertStatus(200);
         $transaksiBefore->assertViewHas('totalOmzet', 0.0);
         $transaksiBefore->assertDontSee($nomorNota);
-        $transaksiBefore->assertDontSee('Rp 45.000');
+        $transaksiBefore->assertDontSee('Rp '.$expectedFormatted);
 
         $exportBefore = $this->actingAs($this->admin)->get(route('admin.laporan.export'));
         $exportBefore->assertStatus(200);
         $csvBefore = $exportBefore->streamedContent();
         $this->assertStringNotContainsString($nomorNota, $csvBefore);
-        $this->assertStringNotContainsString('45000', $csvBefore);
+        $this->assertStringNotContainsString($expectedRawInt, $csvBefore);
 
         $dashboardBefore = $this->actingAs($this->admin)->getJson(route('admin.dashboard.live-data'));
         $dashboardBefore->assertStatus(200);
@@ -463,28 +515,28 @@ class CustomerAtkCartTest extends TestCase
         $this->assertSame('lunas', $antrean->fresh()->status_pembayaran);
         $this->assertSame('selesai', $pesanan->fresh()->status_pesanan);
 
-        // 4. Sesudah diserahkan: seluruh laporan pendapatan, transaksi, ekspor CSV, dan dashboard mengakui Rp 45.000
+        // 4. Sesudah diserahkan: seluruh laporan pendapatan, transaksi, ekspor CSV, dan dashboard mengakui harga server
         $laporanAfter = $this->actingAs($this->admin)->get(route('admin.laporan.index'));
         $laporanAfter->assertStatus(200);
-        $laporanAfter->assertViewHas('totalPesananOmzet', 45000.0);
+        $laporanAfter->assertViewHas('totalPesananOmzet', $expectedPrice);
         $laporanAfter->assertSee($nomorNota);
-        $laporanAfter->assertSee('45.000');
+        $laporanAfter->assertSee($expectedFormatted);
 
         $transaksiAfter = $this->actingAs($this->admin)->get(route('admin.laporan.transaksi'));
         $transaksiAfter->assertStatus(200);
-        $transaksiAfter->assertViewHas('totalOmzet', 45000.0);
+        $transaksiAfter->assertViewHas('totalOmzet', $expectedPrice);
         $transaksiAfter->assertSee($nomorNota);
-        $transaksiAfter->assertSee('45.000');
+        $transaksiAfter->assertSee($expectedFormatted);
 
         $exportAfter = $this->actingAs($this->admin)->get(route('admin.laporan.export'));
         $exportAfter->assertStatus(200);
         $csvAfter = $exportAfter->streamedContent();
         $this->assertStringContainsString($nomorNota, $csvAfter);
-        $this->assertStringContainsString('45000', $csvAfter);
+        $this->assertStringContainsString($expectedRawInt, $csvAfter);
 
         $dashboardAfter = $this->actingAs($this->admin)->getJson(route('admin.dashboard.live-data'));
         $dashboardAfter->assertStatus(200);
-        $this->assertEquals(45000, (float) $dashboardAfter->json('stats.pendapatan_shift'));
-        $this->assertEquals(45000, (float) $dashboardAfter->json('stats.pembayaran.tunai'));
+        $this->assertEquals($expectedPrice, (float) $dashboardAfter->json('stats.pendapatan_shift'));
+        $this->assertEquals($expectedPrice, (float) $dashboardAfter->json('stats.pembayaran.tunai'));
     }
 }

@@ -165,13 +165,23 @@
                 </div>
 
                 <!-- Right Action Buttons -->
-                <div class="flex items-center gap-2 sm:gap-2.5 flex-nowrap shrink-0">
-                    <!-- Dynamic Omset Loket Pill -->
+                <div class="flex items-center gap-2 sm:gap-2.5 flex-wrap sm:flex-nowrap shrink-0">
+                    <!-- Dynamic Pendapatan Loket Pill -->
                     <div class="bg-white border border-slate-200/90 shadow-2xs rounded-xl px-3 py-1.5 flex items-center gap-1.5 text-xs font-bold text-slate-800 shrink-0">
                         <span>💵</span>
                         <span>Pendapatan Hari Ini: <strong id="headerOmsetVal" class="text-slate-900">Rp {{ number_format($todayOmset, 0, ',', '.') }}</strong> <span id="headerCountVal" class="text-slate-500 font-normal">({{ $todayCount }} Transaksi)</span></span>
                     </div>
 
+                    <!-- Master Tarif Layanan Button (KF-07 / UC-14) -->
+                    <button
+                        type="button"
+                        id="btnOpenKelolaTarif"
+                        onclick="openKelolaTarifModal()"
+                        class="bg-white hover:bg-amber-50 border border-slate-200 hover:border-amber-300 text-slate-700 hover:text-amber-800 shadow-2xs rounded-xl px-3 py-1.5 flex items-center gap-1.5 text-xs font-bold transition active:scale-95 shrink-0"
+                    >
+                        <span>🏷️</span>
+                        <span>Kelola Tarif Layanan</span>
+                    </button>
                 </div>
             </div>
         </div>
@@ -313,7 +323,7 @@
                                 </div>
                             </div>
                             <div class="mt-2 pt-1 border-t border-slate-200/60 flex items-center justify-between">
-                                <span class="text-xs font-mono font-extrabold text-slate-900 group-hover:text-amber-700">
+                                <span class="catalog-price-text text-xs font-mono font-extrabold text-slate-900 group-hover:text-amber-700">
                                     Rp {{ number_format($prod->harga_dasar, 0, ',', '.') }}
                                 </span>
                                 <span class="action-btn-indicator {{ $isHabis ? 'text-[11px] w-5 h-5 rounded-md bg-rose-100 text-rose-500 flex items-center justify-center font-bold' : 'text-[11px] w-5 h-5 rounded-md bg-slate-200/70 group-hover:bg-amber-500 group-hover:text-white flex items-center justify-center font-bold text-slate-600 transition' }}" title="{{ $isHabis ? 'Stok Habis' : 'Tambah ke Nota' }}">
@@ -571,20 +581,68 @@
             </div>
             <div class="p-6 space-y-4 text-xs">
                 <div>
-                    <label class="block font-bold text-slate-700 mb-1">Nama Pelanggan / Tamu</label>
+                    <label for="custMemberSearch" class="block font-bold text-slate-700 mb-1">Cari Member Terdaftar (Kode / Nama / WhatsApp)</label>
+                    <input
+                        type="text"
+                        id="custMemberSearch"
+                        oninput="filterWalkInMembers(this.value)"
+                        placeholder="Ketik kode MTH-..., nama, atau nomor WA..."
+                        class="w-full px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-amber-500 font-medium"
+                    >
+                </div>
+                <div>
+                    <label for="custInputMember" class="block font-bold text-slate-700 mb-1">Pilih Member / Status Pelanggan</label>
+                    <select id="custInputMember" onchange="onWalkInMemberSelectChange()" class="w-full px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-amber-500 font-medium bg-white">
+                        <option
+                            value=""
+                            data-pelanggan-id=""
+                            data-kode=""
+                            data-name="Pelanggan Umum"
+                            data-phone="-"
+                            data-tier="Tamu Reguler / Non-Member"
+                            data-disc="0"
+                            data-poin="0"
+                            selected
+                        >Tamu Reguler / Non-Member (Diskon Rp 0)</option>
+                        @foreach($members as $member)
+                            @php
+                                $memberTier = $member->loyalty_tier ?: 'Pemula';
+                                $memberDiscount = \App\Models\Pelanggan::discountForTier($memberTier);
+                                $memberName = $member->user?->nama ?? 'Member Toko';
+                                $memberPhone = $member->user?->nomor_telepon ?? '-';
+                                $memberKode = $member->display_kode_member;
+                            @endphp
+                            <option
+                                value="{{ $member->pelanggan_id }}"
+                                data-pelanggan-id="{{ $member->pelanggan_id }}"
+                                data-kode="{{ $memberKode }}"
+                                data-name="{{ $memberName }}"
+                                data-phone="{{ $memberPhone }}"
+                                data-tier="{{ $memberTier }}"
+                                data-disc="{{ $memberDiscount }}"
+                                data-poin="{{ (int) $member->saldo_poin }}"
+                                data-search="{{ strtolower($memberKode.' '.$memberName.' '.$memberPhone.' '.$memberTier) }}"
+                            >{{ $memberKode }} - {{ $memberName }} - {{ $memberPhone }} ({{ $memberTier }})</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div id="custMemberPreview" class="hidden rounded-2xl bg-amber-50/80 border border-amber-200 px-3.5 py-2.5 text-[11px] text-amber-900 space-y-1">
+                    <div class="flex items-center justify-between gap-2">
+                        <span id="custPreviewKode" class="font-mono font-extrabold text-amber-800">-</span>
+                        <span id="custPreviewTier" class="px-2 py-0.5 rounded-full bg-amber-200/80 text-amber-900 font-bold text-[10px]">Pemula</span>
+                    </div>
+                    <div class="flex items-center justify-between text-amber-800">
+                        <span id="custPreviewPoin" class="font-mono">Saldo: 0 pts</span>
+                        <span id="custPreviewDisc" class="font-mono font-bold">Diskon Tier: Rp 0</span>
+                    </div>
+                </div>
+                <div>
+                    <label for="custInputName" class="block font-bold text-slate-700 mb-1">Nama Pelanggan / Tamu</label>
                     <input type="text" id="custInputName" value="Pelanggan Umum" class="w-full px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-amber-500 font-medium">
                 </div>
                 <div>
-                    <label class="block font-bold text-slate-700 mb-1">Nomor WhatsApp / Telepon</label>
+                    <label for="custInputPhone" class="block font-bold text-slate-700 mb-1">Nomor WhatsApp / Telepon</label>
                     <input type="text" id="custInputPhone" value="-" class="w-full px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-amber-500 font-mono">
-                </div>
-                <div>
-                    <label class="block font-bold text-slate-700 mb-1">Status Member & Diskon</label>
-                    <select id="custInputTier" class="w-full px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-amber-500 font-medium">
-                        <option value="non_member" data-disc="0" selected>Tamu Reguler / Non-Member (Tanpa Diskon)</option>
-                        <option value="member_aktif" data-disc="2500">Member Aktif: ID MTH-8821 (Diskon Rp 2.500)</option>
-                        <option value="member_bisnis" data-disc="5000">Member premium(Diskon Rp 5.000)</option>
-                    </select>
                 </div>
                 <div class="pt-2">
                     <button type="button" onclick="applyCustomerChoice()" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold transition">
@@ -727,6 +785,146 @@
     </div>
 
     <!-- ========================================== -->
+    <!-- MODAL: KELOLA MASTER TARIF LAYANAN (UC-14) -->
+    <!-- ========================================== -->
+    <div id="modalKelolaTarif" onclick="if (event.target === this) closeKelolaTarifModal()" class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs hidden flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+        <div class="bg-white rounded-3xl max-w-3xl w-full shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[90vh] my-auto">
+            <!-- Modal Header -->
+            <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between gap-3 shrink-0">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center text-base font-bold shrink-0">
+                        🏷️
+                    </div>
+                    <div>
+                        <h3 class="text-sm sm:text-base font-extrabold text-slate-900">Kelola Master Tarif Layanan</h3>
+                        <p class="text-[11px] text-slate-500">Perbarui harga dasar atau tambahkan layanan baru untuk Kasir Walk-in &amp; Portal Pelanggan</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeKelolaTarifModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-700 flex items-center justify-center text-xs font-bold transition">✕</button>
+            </div>
+
+            <!-- Modal Body -->
+            <div class="p-5 sm:p-6 overflow-y-auto flex-1 space-y-5 text-xs custom-scrollbar">
+                <!-- Form Tambah Layanan / Tarif Baru -->
+                <div class="rounded-2xl bg-amber-50/70 border border-amber-200/80 p-4 space-y-3">
+                    <div class="flex items-center justify-between gap-2">
+                        <h4 class="font-extrabold text-amber-950 text-xs flex items-center gap-1.5">
+                            <span>＋</span>
+                            <span>Tambah Layanan / Tarif Baru</span>
+                        </h4>
+                        <span class="text-[10px] font-mono text-amber-800 bg-amber-100 px-2 py-0.5 rounded-full font-bold">Master Produk</span>
+                    </div>
+                    <form id="formTambahTarif" action="{{ route('admin.tarif.store') }}" method="POST" onsubmit="submitTambahTarif(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
+                        @csrf
+                        <div class="sm:col-span-5">
+                            <label for="tarifNewNama" class="block text-[11px] font-bold text-slate-700 mb-1">Nama Layanan / Produk</label>
+                            <input type="text" id="tarifNewNama" name="nama_item" required maxlength="100" placeholder="Contoh: Cetak Poster A3+ Art Carton" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-amber-500 font-medium text-slate-800">
+                        </div>
+                        <div class="sm:col-span-3">
+                            <label for="tarifNewKategori" class="block text-[11px] font-bold text-slate-700 mb-1">Kategori</label>
+                            <select id="tarifNewKategori" name="kategori" required class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-amber-500 font-semibold text-slate-700">
+                                <option value="Fotokopi & Print">Fotokopi &amp; Print</option>
+                                <option value="Jasa Cetak">Jasa Cetak</option>
+                                <option value="Jilid & Finishing">Jilid &amp; Finishing</option>
+                                <option value="Alat Tulis & Map">Alat Tulis &amp; Map</option>
+                                <option value="Jasa & Lainnya">Jasa &amp; Lainnya</option>
+                            </select>
+                        </div>
+                        <div class="sm:col-span-2">
+                            <label for="tarifNewHarga" class="block text-[11px] font-bold text-slate-700 mb-1">Harga Dasar (Rp)</label>
+                            <input type="number" id="tarifNewHarga" name="harga_dasar" required min="0" step="50" placeholder="5000" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-amber-500 font-mono font-bold text-slate-900">
+                        </div>
+                        <div class="sm:col-span-2">
+                            <button type="submit" id="btnSubmitTambahTarif" class="w-full py-2 px-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-extrabold transition shadow-2xs active:scale-95 disabled:opacity-50">
+                                + Simpan
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Pencarian Daftar Tarif -->
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                    <div class="relative flex-1">
+                        <input
+                            type="text"
+                            id="searchTarifInput"
+                            oninput="filterTarifList(this.value)"
+                            placeholder="Cari nama layanan atau kategori..."
+                            class="w-full pl-3.5 pr-4 py-2 rounded-xl border border-slate-200 bg-slate-50/70 focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-500 font-medium text-slate-800"
+                        >
+                    </div>
+                    <span id="tarifCountBadge" class="text-[11px] font-mono font-bold text-slate-500 bg-slate-100 px-3 py-1.5 rounded-xl border border-slate-200 shrink-0">
+                        {{ $catalogProducts->count() }} Layanan Aktif
+                    </span>
+                </div>
+
+                <!-- Daftar Tarif Layanan & Edit Inline -->
+                <div class="rounded-2xl border border-slate-200 overflow-hidden">
+                    <div class="divide-y divide-slate-100 max-h-80 overflow-y-auto custom-scrollbar" id="tarifProductList">
+                        @forelse($catalogProducts as $prod)
+                            <div
+                                id="tarif-row-{{ $prod->produk_id }}"
+                                data-tarif-search="{{ strtolower($prod->nama_item.' '.$prod->kategori) }}"
+                                class="tarif-item-row px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-slate-50/70 transition"
+                            >
+                                <div class="min-w-0 flex-1">
+                                    <div class="flex items-center gap-2 flex-wrap">
+                                        <span class="font-bold text-slate-900">{{ $prod->nama_item }}</span>
+                                        <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 border border-slate-200 text-[10px] font-semibold">
+                                            {{ $prod->kategori }}
+                                        </span>
+                                    </div>
+                                    <p class="text-[11px] text-slate-400 mt-0.5 font-mono">
+                                        Harga aktif: <strong id="tarif-current-price-{{ $prod->produk_id }}" class="text-slate-700">Rp {{ number_format($prod->harga_dasar, 0, ',', '.') }}</strong>
+                                    </p>
+                                </div>
+                                <form
+                                    action="{{ route('admin.tarif.update', $prod) }}"
+                                    method="POST"
+                                    onsubmit="submitUpdateTarif(event, {{ $prod->produk_id }})"
+                                    class="flex items-center gap-2 shrink-0"
+                                >
+                                    @csrf
+                                    <div class="relative w-32">
+                                        <span class="absolute left-2.5 top-2 text-[11px] font-mono text-slate-400 font-bold">Rp</span>
+                                        <input
+                                            type="number"
+                                            name="harga_dasar"
+                                            value="{{ (int) $prod->harga_dasar }}"
+                                            min="0"
+                                            step="50"
+                                            required
+                                            class="w-full pl-8 pr-2.5 py-1.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-amber-500 font-mono font-bold text-slate-900 text-xs"
+                                        >
+                                    </div>
+                                    <button
+                                        type="submit"
+                                        class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-amber-600 text-white font-bold text-[11px] transition active:scale-95 disabled:opacity-50"
+                                    >
+                                        Simpan
+                                    </button>
+                                </form>
+                            </div>
+                        @empty
+                            <div class="p-8 text-center text-slate-400">
+                                Belum ada data tarif layanan terdaftar.
+                            </div>
+                        @endforelse
+                    </div>
+                </div>
+            </div>
+
+            <!-- Modal Footer -->
+            <div class="px-6 py-3.5 bg-slate-50 border-t border-slate-100 flex items-center justify-between gap-2 shrink-0 text-xs">
+                <span class="text-[11px] text-slate-500">Perubahan harga langsung diterapkan ke katalog Kasir Walk-in.</span>
+                <button type="button" onclick="closeKelolaTarifModal()" class="px-4 py-2 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 font-bold transition">
+                    Tutup
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
     <!-- TOAST NOTIFICATION CONTAINER               -->
     <!-- ========================================== -->
     <div id="toastContainer" class="fixed bottom-5 right-5 z-50 space-y-2 pointer-events-none"></div>
@@ -763,6 +961,7 @@
                     closeReceiptModal();
                     closeCustomerModal();
                     closeWhatsappReceiptModal();
+                    closeKelolaTarifModal();
                 } else if (e.key === 'Enter' && !e.target.matches('input, textarea, select')) {
                     const succModal = document.getElementById('successModal');
                     if (succModal && !succModal.classList.contains('hidden')) {
@@ -1102,32 +1301,165 @@
             }
         }
 
-        // Customer Selection Modal Handling
+        // Customer Selection Modal Handling (Connected to Real Registered Members)
+        function getWalkInTierDiscount(tierName) {
+            switch ((tierName || '').trim()) {
+                case 'Reguler':
+                    return 2500;
+                case 'Emas':
+                    return 5000;
+                case 'VIP Platinum':
+                    return 10000;
+                case 'Pemula':
+                default:
+                    return 0;
+            }
+        }
+
         function openCustomerModal() {
+            const searchInput = document.getElementById('custMemberSearch');
+            if (searchInput) {
+                searchInput.value = '';
+                filterWalkInMembers('');
+            }
+
+            const memberSelect = document.getElementById('custInputMember');
+            if (memberSelect) {
+                memberSelect.value = currentCustomer.pelanggan_id ? String(currentCustomer.pelanggan_id) : '';
+                onWalkInMemberSelectChange(false);
+            }
+
+            document.getElementById('custInputName').value = currentCustomer.name || 'Pelanggan Umum';
+            document.getElementById('custInputPhone').value = currentCustomer.phone || '-';
             document.getElementById('customerModal').classList.remove('hidden');
         }
+
         function closeCustomerModal() {
             document.getElementById('customerModal').classList.add('hidden');
         }
-        function applyCustomerChoice() {
-            const name = document.getElementById('custInputName').value || 'Pelanggan Walk-in';
-            const phone = document.getElementById('custInputPhone').value || '-';
-            const tierSelect = document.getElementById('custInputTier');
-            const tierText = tierSelect.options[tierSelect.selectedIndex].text;
-            const discount = parseFloat(tierSelect.options[tierSelect.selectedIndex].getAttribute('data-disc')) || 0;
 
+        function filterWalkInMembers(query) {
+            const memberSelect = document.getElementById('custInputMember');
+            if (!memberSelect) return;
+
+            const normalized = (query || '').trim().toLowerCase();
+            let firstVisibleMemberIdx = -1;
+            let selectedStillVisible = false;
+
+            for (let i = 0; i < memberSelect.options.length; i++) {
+                const opt = memberSelect.options[i];
+                const isDefaultGuest = !opt.value;
+                const haystack = (opt.getAttribute('data-search') || opt.textContent || '').toLowerCase();
+                const matches = isDefaultGuest || normalized === '' || haystack.includes(normalized);
+
+                opt.hidden = !matches;
+                opt.disabled = !matches;
+
+                if (!isDefaultGuest && matches && firstVisibleMemberIdx === -1) {
+                    firstVisibleMemberIdx = i;
+                }
+                if (i === memberSelect.selectedIndex && matches) {
+                    selectedStillVisible = true;
+                }
+            }
+
+            if (normalized !== '' && firstVisibleMemberIdx !== -1) {
+                memberSelect.selectedIndex = firstVisibleMemberIdx;
+                onWalkInMemberSelectChange(true);
+            } else if (!selectedStillVisible) {
+                memberSelect.selectedIndex = 0;
+                onWalkInMemberSelectChange(true);
+            }
+        }
+
+        function onWalkInMemberSelectChange(syncInputs = true) {
+            const memberSelect = document.getElementById('custInputMember');
+            const previewBox = document.getElementById('custMemberPreview');
+            if (!memberSelect) return;
+
+            const selectedOpt = memberSelect.options[memberSelect.selectedIndex];
+            const rawPelangganId = selectedOpt ? (selectedOpt.getAttribute('data-pelanggan-id') || '') : '';
+            const isMember = rawPelangganId !== '';
+
+            if (isMember) {
+                const kode = selectedOpt.getAttribute('data-kode') || '-';
+                const name = selectedOpt.getAttribute('data-name') || 'Member Toko';
+                const phone = selectedOpt.getAttribute('data-phone') || '-';
+                const tier = selectedOpt.getAttribute('data-tier') || 'Pemula';
+                const poin = parseInt(selectedOpt.getAttribute('data-poin') || '0', 10) || 0;
+                const disc = parseInt(selectedOpt.getAttribute('data-disc') || String(getWalkInTierDiscount(tier)), 10) || 0;
+
+                if (syncInputs) {
+                    document.getElementById('custInputName').value = name;
+                    document.getElementById('custInputPhone').value = phone;
+                }
+
+                if (previewBox) {
+                    document.getElementById('custPreviewKode').textContent = `${kode} • ${name}`;
+                    document.getElementById('custPreviewTier').textContent = `Tier ${tier}`;
+                    document.getElementById('custPreviewPoin').textContent = `Saldo: ${formatNumber(poin)} pts`;
+                    document.getElementById('custPreviewDisc').textContent = `Diskon Tier: Rp ${formatNumber(disc)}`;
+                    previewBox.classList.remove('hidden');
+                }
+            } else {
+                if (syncInputs) {
+                    document.getElementById('custInputName').value = 'Pelanggan Umum';
+                    document.getElementById('custInputPhone').value = '-';
+                }
+                if (previewBox) {
+                    previewBox.classList.add('hidden');
+                }
+            }
+        }
+
+        function applyCustomerChoice() {
+            const memberSelect = document.getElementById('custInputMember');
+            const selectedOpt = memberSelect ? memberSelect.options[memberSelect.selectedIndex] : null;
+            const rawPelangganId = selectedOpt ? (selectedOpt.getAttribute('data-pelanggan-id') || '') : '';
+            const parsedPelangganId = rawPelangganId !== '' ? parseInt(rawPelangganId, 10) : null;
+            const pelangganId = Number.isInteger(parsedPelangganId) && parsedPelangganId > 0 ? parsedPelangganId : null;
+
+            let name = (document.getElementById('custInputName').value || '').trim() || 'Pelanggan Umum';
+            let phone = (document.getElementById('custInputPhone').value || '').trim() || '-';
+            let tierLabel = 'Tamu Reguler / Non-Member';
+            let badgeLabel = 'Non-Member';
+            let discount = 0;
+
+            if (pelangganId !== null && selectedOpt) {
+                const memberKode = selectedOpt.getAttribute('data-kode') || '';
+                const memberName = selectedOpt.getAttribute('data-name') || name;
+                const memberPhone = selectedOpt.getAttribute('data-phone') || phone;
+                const memberTier = selectedOpt.getAttribute('data-tier') || 'Pemula';
+                const attrDisc = selectedOpt.getAttribute('data-disc');
+
+                name = memberName;
+                phone = memberPhone;
+                tierLabel = memberKode ? `Member ${memberTier} (${memberKode})` : `Member ${memberTier}`;
+                badgeLabel = memberKode ? `${memberTier} • ${memberKode}` : memberTier;
+                discount = attrDisc !== null && attrDisc !== ''
+                    ? (parseInt(attrDisc, 10) || 0)
+                    : getWalkInTierDiscount(memberTier);
+
+                document.getElementById('custInputName').value = name;
+                document.getElementById('custInputPhone').value = phone;
+            }
+
+            currentCustomer.pelanggan_id = pelangganId;
             currentCustomer.name = name;
             currentCustomer.phone = phone;
-            currentCustomer.tier = tierText;
+            currentCustomer.tier = tierLabel;
             currentCustomer.discount = discount;
 
-            document.getElementById('currentCustomerName').textContent = `${name} • ${phone}`;
-            document.getElementById('currentCustomerBadge').textContent = tierText;
-            document.getElementById('cartCustomerNameText').textContent = `${name} (Walk-in)`;
+            document.getElementById('currentCustomerName').textContent = phone && phone !== '-' ? `${name} • ${phone}` : name;
+            document.getElementById('currentCustomerBadge').textContent = badgeLabel;
+            const cartCustomerEl = document.getElementById('cartCustomerNameText');
+            if (cartCustomerEl) {
+                cartCustomerEl.textContent = pelangganId ? `${name} (${badgeLabel})` : `${name} (Walk-in)`;
+            }
 
             closeCustomerModal();
             renderCart();
-            showToast(`Data pelanggan diatur ke "${name}".`);
+            showToast(pelangganId ? `Member "${name}" (${badgeLabel}) diterapkan ke nota.` : `Data pelanggan diatur ke "${name}".`);
         }
 
         // Open Cash Drawer Simulation
@@ -1391,7 +1723,7 @@
                     }
                 }
 
-                // Update live catalog stocks from database
+                // Update live catalog stocks & tariffs from database
                 if (data.catalog && Array.isArray(data.catalog)) {
                     data.catalog.forEach(item => {
                         const card = document.getElementById(`catalog-card-${item.produk_id}`);
@@ -1399,6 +1731,12 @@
                             const topBadge = card.querySelector('.top-action-badge');
                             const stockContainer = card.querySelector('.stock-badge-container');
                             const actionBtn = card.querySelector('.action-btn-indicator');
+                            const priceEl = card.querySelector('.catalog-price-text');
+
+                            card.setAttribute('data-price', String(item.harga_dasar));
+                            if (priceEl) {
+                                priceEl.textContent = `Rp ${formatNumber(item.harga_dasar)}`;
+                            }
 
                             if (item.is_habis) {
                                 card.className = 'catalog-item-card p-2.5 rounded-xl border border-rose-200/80 bg-rose-50/30 opacity-75 cursor-not-allowed transition transform active:scale-95 flex flex-col justify-between group min-h-[105px]';
@@ -1454,6 +1792,144 @@
                 }
             } catch (e) {
                 console.error(e);
+            }
+        }
+
+        // Master Tarif Layanan Modal (KF-07 / UC-14)
+        function openKelolaTarifModal() {
+            const modal = document.getElementById('modalKelolaTarif');
+            const searchInput = document.getElementById('searchTarifInput');
+            if (searchInput) {
+                searchInput.value = '';
+                filterTarifList('');
+            }
+            if (modal) modal.classList.remove('hidden');
+        }
+
+        function closeKelolaTarifModal() {
+            const modal = document.getElementById('modalKelolaTarif');
+            if (modal) modal.classList.add('hidden');
+        }
+
+        function filterTarifList(query) {
+            const term = (query || '').trim().toLowerCase();
+            const rows = document.querySelectorAll('#tarifProductList .tarif-item-row');
+            let visible = 0;
+
+            rows.forEach(row => {
+                const haystack = row.getAttribute('data-tarif-search') || '';
+                const matched = term === '' || haystack.includes(term);
+                row.style.display = matched ? '' : 'none';
+                if (matched) visible++;
+            });
+
+            const badge = document.getElementById('tarifCountBadge');
+            if (badge) {
+                badge.textContent = `${visible} Layanan Aktif`;
+            }
+        }
+
+        async function submitUpdateTarif(event, produkId) {
+            event.preventDefault();
+            const form = event.target;
+            const submitBtn = form.querySelector('button[type="submit"]');
+            const hargaInput = form.querySelector('input[name="harga_dasar"]');
+            const hargaVal = parseFloat(hargaInput ? hargaInput.value : '0');
+
+            if (Number.isNaN(hargaVal) || hargaVal < 0) {
+                showToast('Masukkan nominal harga dasar yang valid (>= 0).', 'error');
+                return;
+            }
+
+            if (submitBtn) {
+                submitBtn.disabled = true;
+                submitBtn.textContent = '...';
+            }
+
+            try {
+                const res = await fetch(form.action, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                        'Accept': 'application/json'
+                    },
+                    body: JSON.stringify({ harga_dasar: hargaVal })
+                });
+
+                const data = await res.json();
+                if (res.ok && data.status === 'success') {
+                    const updatedPrice = parseFloat(data.produk?.harga_dasar ?? hargaVal);
+                    const priceLabel = document.getElementById(`tarif-current-price-${produkId}`);
+                    if (priceLabel) {
+                        priceLabel.textContent = `Rp ${formatNumber(updatedPrice)}`;
+                    }
+                    showToast(data.message || 'Tarif layanan berhasil diperbarui.');
+                    fetchLiveWalkInData();
+                } else {
+                    showToast(data.message || 'Gagal memperbarui tarif layanan.', 'error');
+                }
+            } catch (err) {
+                console.error(err);
+                showToast('Terjadi kesalahan jaringan saat memperbarui tarif.', 'error');
+            } finally {
+                if (submitBtn) {
+                    submitBtn.disabled = false;
+                    submitBtn.textContent = 'Simpan';
+                }
+            }
+        }
+
+        async function submitTambahTarif(event) {
+            event.preventDefault();
+            const form = event.target;
+            const submitBtn = document.getElementById('btnSubmitTambahTarif');
+            const namaItem = (document.getElementById('tarifNewNama')?.value || '').trim();
+            const kategori = (document.getElementById('tarifNewKategori')?.value || '').trim();
+            const hargaDasar = parseFloat(document.getElementById('tarifNewHarga')?.value || '');
+
+            if (!namaItem || !kategori || Number.isNaN(hargaDasar) || hargaDasar < 0) {
+                showToast('Lengkapi nama layanan, kategori, dan harga dasar yang valid.', 'error');
+                return;
+            }
+
+            if (submitBtn) {
+                submitBtn.disabled = true;
+                submitBtn.textContent = 'Menyimpan...';
+            }
+
+            try {
+                const res = await fetch(form.action, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                        'Accept': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        nama_item: namaItem,
+                        kategori: kategori,
+                        harga_dasar: hargaDasar
+                    })
+                });
+
+                const data = await res.json();
+                if (res.ok && data.status === 'success') {
+                    showToast(data.message || 'Tarif layanan baru berhasil ditambahkan.');
+                    form.reset();
+                    await fetchLiveWalkInData();
+                    setTimeout(() => window.location.reload(), 650);
+                } else {
+                    showToast(data.message || 'Gagal menyimpan layanan baru.', 'error');
+                }
+            } catch (err) {
+                console.error(err);
+                showToast('Terjadi kesalahan jaringan saat menyimpan tarif baru.', 'error');
+            } finally {
+                if (submitBtn) {
+                    submitBtn.disabled = false;
+                    submitBtn.textContent = '+ Simpan';
+                }
             }
         }
 

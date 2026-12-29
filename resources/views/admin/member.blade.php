@@ -103,6 +103,26 @@
         </div>
         @endif
 
+        @if(session('error'))
+        <div id="flashErrorAlert" class="mx-4 md:mx-8 mt-4 p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold flex items-center justify-between shadow-xs">
+            <div class="flex items-center gap-2.5">
+                <span class="font-bold">⚠️</span>
+                <span>{{ session('error') }}</span>
+            </div>
+            <button type="button" onclick="document.getElementById('flashErrorAlert').remove()" class="text-rose-600 hover:text-rose-900 font-bold ml-4">✕</button>
+        </div>
+        @endif
+
+        @if($errors->any())
+        <div id="validationErrorAlert" class="mx-4 md:mx-8 mt-4 p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold flex items-center justify-between shadow-xs">
+            <div class="flex items-center gap-2.5">
+                <span class="font-bold">⚠️</span>
+                <span>{{ $errors->first() }}</span>
+            </div>
+            <button type="button" onclick="document.getElementById('validationErrorAlert').remove()" class="text-rose-600 hover:text-rose-900 font-bold ml-4">✕</button>
+        </div>
+        @endif
+
         <!-- SUBHEADER & TOP ACTIONS -->
         <div class="px-4 md:px-8 pt-6 pb-4">
             <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4">

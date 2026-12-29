@@ -8,6 +8,7 @@ use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\View\View;
 
@@ -113,12 +114,13 @@ class AuthController extends Controller
     {
         $validated = $request->validate([
             'nama' => ['required', 'string', 'max:100'],
-            'email' => ['required', 'string', 'max:100', 'unique:users,email'],
+            'email' => ['required', 'string', 'email', 'max:100', 'unique:users,email'],
             'nomor_telepon' => ['required', 'string', 'max:20', 'unique:users,nomor_telepon'],
             'password' => ['required', 'string', 'min:5', 'confirmed'],
         ], [
             'nama.required' => 'Nama lengkap wajib diisi.',
             'email.required' => 'Email wajib diisi.',
+            'email.email' => 'Format alamat email tidak valid.',
             'email.unique' => 'Email ini sudah terdaftar sebelumnya.',
             'nomor_telepon.required' => 'Nomor WhatsApp wajib diisi.',
             'nomor_telepon.unique' => 'Nomor WhatsApp ini sudah terdaftar.',
@@ -127,27 +129,36 @@ class AuthController extends Controller
             'password.confirmed' => 'Konfirmasi kata sandi tidak cocok.',
         ]);
 
-        // Explicitly hardcode 'user' role
-        $user = User::create([
-            'nama' => $validated['nama'],
-            'email' => $validated['email'],
-            'nomor_telepon' => $validated['nomor_telepon'],
-            'password' => Hash::make($validated['password']),
-            'role' => 'user',
-        ]);
+        $user = DB::transaction(function () use ($validated): User {
+            // Explicitly hardcode 'user' role
+            $user = User::create([
+                'nama' => $validated['nama'],
+                'email' => $validated['email'],
+                'nomor_telepon' => $validated['nomor_telepon'],
+                'password' => Hash::make($validated['password']),
+                'role' => 'user',
+            ]);
 
-        // Create linked customer record with 50 loyalty points welcome reward
-        $pelanggan = Pelanggan::create([
-            'user_id' => $user->user_id,
-            'saldo_poin' => 50,
-        ]);
+            // Create linked customer record with 50 loyalty points welcome reward
+            $pelanggan = Pelanggan::create([
+                'user_id' => $user->user_id,
+                'saldo_poin' => 50,
+            ]);
 
-        ProgramLoyalitas::create([
-            'pelanggan_id' => $pelanggan->pelanggan_id,
-            'jumlah_poin_masuk' => 50,
-            'jumlah_poin_keluar' => 0,
-            'tanggal_transaksi' => now(),
-        ]);
+            // Persist a unique member code so self-registered members are searchable by MTH-XXXX
+            $pelanggan->update([
+                'kode_member' => Pelanggan::generateUniqueKodeMember((int) $pelanggan->pelanggan_id),
+            ]);
+
+            ProgramLoyalitas::create([
+                'pelanggan_id' => $pelanggan->pelanggan_id,
+                'jumlah_poin_masuk' => 50,
+                'jumlah_poin_keluar' => 0,
+                'tanggal_transaksi' => now(),
+            ]);
+
+            return $user;
+        });
 
         Auth::login($user);
         $request->session()->regenerate();

@@ -59,8 +59,8 @@ class AdminLaporanTest extends TestCase
         $response->assertSee('Transaksi Terakhir Toko');
         $response->assertSee('Hari Ini');
         $response->assertSee('Rentang:');
-        $response->assertSee('Ekspor Laporan Excel (.xlsx)');
-        $response->assertSee('Unduh Rekap PDF');
+        $response->assertSee('Ekspor Laporan (.csv)');
+        $response->assertSee('Cetak / Simpan PDF');
     }
 
     public function test_admin_laporan_shows_empty_notice_when_no_orders_found(): void

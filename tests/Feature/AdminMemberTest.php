@@ -306,4 +306,259 @@ class AdminMemberTest extends TestCase
         $this->assertStringContainsString('Rian Pratama', $csvContent);
         $this->assertStringContainsString('Emas', $csvContent);
     }
+
+    public function test_store_member_rejects_admin_phone_and_duplicate_active_member_without_500(): void
+    {
+        // 1. Phone belonging to admin/staff must be rejected with 422
+        $adminPhoneRes = $this->actingAs($this->admin)->postJson(route('admin.member.store'), [
+            'nama' => 'Coba Pakai Nomor Admin',
+            'nomor_telepon' => $this->admin->nomor_telepon,
+            'kategori_member' => 'Member Umum',
+        ]);
+
+        $adminPhoneRes->assertUnprocessable();
+        $adminPhoneRes->assertJson([
+            'status' => 'error',
+            'message' => 'Nomor WhatsApp tersebut terdaftar pada akun staf/admin.',
+        ]);
+
+        // 2. First registration for a customer phone succeeds and records initial ProgramLoyalitas log
+        $firstRes = $this->actingAs($this->admin)->postJson(route('admin.member.store'), [
+            'nama' => 'Member Aktif Pertama',
+            'nomor_telepon' => '0819-2222-3333',
+            'kategori_member' => 'Member Umum',
+            'saldo_poin' => 50,
+        ]);
+        $firstRes->assertOk();
+        $createdPelangganId = $firstRes->json('member.pelanggan_id');
+
+        $this->assertDatabaseHas('program_loyalitas', [
+            'pelanggan_id' => $createdPelangganId,
+            'jumlah_poin_masuk' => 50,
+            'jumlah_poin_keluar' => 0,
+        ]);
+
+        // 3. Duplicate registration for same phone returns 422 instead of HTTP 500
+        $dupRes = $this->actingAs($this->admin)->postJson(route('admin.member.store'), [
+            'nama' => 'Member Duplikat',
+            'nomor_telepon' => '0819-2222-3333',
+            'kategori_member' => 'Member Umum',
+        ]);
+
+        $dupRes->assertUnprocessable();
+        $dupRes->assertJson([
+            'status' => 'error',
+            'message' => 'Nomor WhatsApp tersebut sudah terdaftar sebagai member aktif.',
+        ]);
+    }
+
+    public function test_store_member_generates_non_colliding_kode_member_after_row_deletion(): void
+    {
+        $user1 = User::create([
+            'nama' => 'Member Satu',
+            'email' => 'member1@example.com',
+            'password' => Hash::make('12345'),
+            'nomor_telepon' => '0811-1000-0001',
+            'role' => 'user',
+        ]);
+        $p1 = Pelanggan::create([
+            'user_id' => $user1->user_id,
+            'kode_member' => 'MTH-0001',
+            'kategori_member' => 'Member Umum',
+            'saldo_poin' => 50,
+        ]);
+
+        $user2 = User::create([
+            'nama' => 'Member Dua',
+            'email' => 'member2@example.com',
+            'password' => Hash::make('12345'),
+            'nomor_telepon' => '0811-1000-0002',
+            'role' => 'user',
+        ]);
+        Pelanggan::create([
+            'user_id' => $user2->user_id,
+            'kode_member' => 'MTH-0002',
+            'kategori_member' => 'Member Umum',
+            'saldo_poin' => 50,
+        ]);
+
+        // Delete row 1 so Pelanggan::count() becomes 1 while MTH-0002 already exists
+        $p1->delete();
+
+        $res = $this->actingAs($this->admin)->postJson(route('admin.member.store'), [
+            'nama' => 'Member Tiga',
+            'nomor_telepon' => '0811-1000-0003',
+            'kategori_member' => 'Member Umum',
+            'saldo_poin' => 50,
+        ]);
+
+        $res->assertOk();
+        $this->assertSame('MTH-0003', $res->json('member.kode_member'));
+    }
+
+    public function test_member_index_kpi_counts_hadiah_terklaim_without_double_counting(): void
+    {
+        $pelanggan = Pelanggan::create([
+            'user_id' => $this->customer->user_id,
+            'kode_member' => 'MTH-KPI-01',
+            'kategori_member' => 'Member Umum',
+            'saldo_poin' => 200,
+            'total_kunjungan' => 5,
+            'hadiah_terklaim_count' => 0,
+        ]);
+
+        $this->actingAs($this->admin)->postJson(route('admin.member.klaim-hadiah'), [
+            'pelanggan_id' => $pelanggan->pelanggan_id,
+            'nama_hadiah' => 'Gratis 5 Halaman Warna',
+            'tipe_klaim' => 'Milestone 5x',
+            'poin_tukar' => 0,
+        ])->assertOk();
+
+        // Exactly 1 LogKlaimHadiah exists; hadiah_terklaim_count is also 1 -> KPI must be 1, NOT 2
+        $page = $this->actingAs($this->admin)->get(route('admin.member.index'));
+        $page->assertOk();
+        $page->assertViewHas('hadiahTerklaim', 1);
+    }
+
+    public function test_store_klaim_hadiah_validates_milestone_eligibility_and_point_balance(): void
+    {
+        $pelanggan = Pelanggan::create([
+            'user_id' => $this->customer->user_id,
+            'kode_member' => 'MTH-KLAIM-01',
+            'kategori_member' => 'Member Umum',
+            'saldo_poin' => 120,
+            'total_kunjungan' => 2,
+            'hadiah_terklaim_count' => 0,
+        ]);
+
+        // 1. Milestone claim with only 2 visits (< 3) must be rejected
+        $milestoneFail = $this->actingAs($this->admin)->postJson(route('admin.member.klaim-hadiah'), [
+            'pelanggan_id' => $pelanggan->pelanggan_id,
+            'nama_hadiah' => 'Gratis Jilid Lakban / Map',
+            'tipe_klaim' => 'Milestone 3x',
+            'poin_tukar' => 0,
+        ]);
+        $milestoneFail->assertUnprocessable();
+        $milestoneFail->assertJson([
+            'status' => 'error',
+            'message' => 'Member belum memenuhi syarat kunjungan untuk klaim hadiah milestone.',
+        ]);
+
+        // 2. Point exchange exceeding saldo_poin must be rejected
+        $pointFail = $this->actingAs($this->admin)->postJson(route('admin.member.klaim-hadiah'), [
+            'pelanggan_id' => $pelanggan->pelanggan_id,
+            'nama_hadiah' => 'Voucher Cetak Rp 10.000',
+            'tipe_klaim' => 'Tukar Poin',
+            'poin_tukar' => 200,
+        ]);
+        $pointFail->assertUnprocessable();
+        $pointFail->assertJson([
+            'status' => 'error',
+            'message' => 'Saldo poin member tidak mencukupi untuk penukaran ini.',
+        ]);
+        $this->assertSame(120, $pelanggan->fresh()->saldo_poin);
+
+        // 3. Valid point exchange deducts saldo_poin via ProgramLoyalitas::tukarVoucher and logs outgoing points
+        $pointOk = $this->actingAs($this->admin)->postJson(route('admin.member.klaim-hadiah'), [
+            'pelanggan_id' => $pelanggan->pelanggan_id,
+            'nama_hadiah' => 'Gratis Jilid Lakban / Map',
+            'tipe_klaim' => 'Tukar 100 Poin',
+            'poin_tukar' => 100,
+        ]);
+        $pointOk->assertOk();
+        $this->assertSame(20, $pelanggan->fresh()->saldo_poin);
+        $this->assertDatabaseHas('program_loyalitas', [
+            'pelanggan_id' => $pelanggan->pelanggan_id,
+            'jumlah_poin_masuk' => 0,
+            'jumlah_poin_keluar' => 100,
+        ]);
+        $this->assertDatabaseHas('log_klaim_hadiah', [
+            'pelanggan_id' => $pelanggan->pelanggan_id,
+            'nama_hadiah' => 'Gratis Jilid Lakban / Map',
+        ]);
+    }
+
+    public function test_pelanggan_progress_info_under_five_visits_is_accurate(): void
+    {
+        $unclaimed1 = new Pelanggan(['total_kunjungan' => 1, 'hadiah_terklaim_count' => 0]);
+        $info1 = $unclaimed1->progress_info;
+        $this->assertSame(3, $info1['target']);
+        $this->assertSame(33.0, (float) $info1['percent']);
+        $this->assertSame('Kurang 2x kunjungan lagi untuk hadiah pertama', $info1['sub']);
+        $this->assertSame('1/3', $info1['target_badge']);
+        $this->assertFalse($info1['is_claimable']);
+
+        $unclaimed3 = new Pelanggan(['total_kunjungan' => 3, 'hadiah_terklaim_count' => 0]);
+        $info3 = $unclaimed3->progress_info;
+        $this->assertSame(3, $info3['target']);
+        $this->assertSame(100, $info3['percent']);
+        $this->assertSame('Tercapai Kunjungan ke-3!', $info3['sub']);
+        $this->assertSame('3/3 SELESAI', $info3['target_badge']);
+        $this->assertTrue($info3['is_claimable']);
+
+        $claimed3 = new Pelanggan(['total_kunjungan' => 3, 'hadiah_terklaim_count' => 1]);
+        $infoClaimed3 = $claimed3->progress_info;
+        $this->assertSame(5, $infoClaimed3['target']);
+        $this->assertSame(60.0, (float) $infoClaimed3['percent']);
+        $this->assertSame('Kurang 2x lagi dapat Gratis 5 Hlm Warna', $infoClaimed3['sub']);
+        $this->assertSame('3/5', $infoClaimed3['target_badge']);
+        $this->assertFalse($infoClaimed3['is_claimable']);
+    }
+
+    public function test_member_tambah_poin_uses_unified_tier_names_and_member_tukar_poin_enforces_minimum_100(): void
+    {
+        $pelanggan = Pelanggan::create([
+            'user_id' => $this->customer->user_id,
+            'kode_member' => 'MTH-TIER-UNI',
+            'kategori_member' => 'Member Umum',
+            'saldo_poin' => 50,
+            'total_kunjungan' => 4,
+            'loyalty_tier' => 'Pemula',
+        ]);
+
+        // Detail page renders raised presets 100/200/350/750
+        $detailPage = $this->actingAs($this->admin)->get(route('admin.member.detail', $pelanggan->pelanggan_id));
+        $detailPage->assertOk();
+        $detailPage->assertSee('100|Gratis Jilid Lakban / Map');
+        $detailPage->assertSee('200|Voucher Cetak Rp 10.000');
+        $detailPage->assertSee('350|Voucher Cetak Rp 25.000');
+        $detailPage->assertSee('750|Flashdisk Sandisk 32GB');
+
+        // Attempting to redeem 50 welcome points directly must fail validation (min: 100)
+        $redeemLow = $this->actingAs($this->admin)->post(route('admin.member.tukar-poin', $pelanggan->pelanggan_id), [
+            'jumlah_poin' => 50,
+            'nama_reward' => 'Voucher Cetak Rp 25.000',
+        ]);
+        $redeemLow->assertSessionHasErrors('jumlah_poin');
+        $this->assertSame(50, $pelanggan->fresh()->saldo_poin);
+
+        // 4 -> 5 visits upgrades to 'Reguler' (not 'Tier Reguler')
+        $this->actingAs($this->admin)->post(route('admin.member.tambah-poin', $pelanggan->pelanggan_id), [
+            'jumlah_poin' => 60,
+        ])->assertRedirect(route('admin.member.detail', $pelanggan->pelanggan_id));
+        $this->assertSame('Reguler', $pelanggan->fresh()->loyalty_tier);
+
+        // 9 -> 10 visits upgrades to 'Emas' (not 'Tier Emas')
+        $pelanggan->update(['total_kunjungan' => 9]);
+        $this->actingAs($this->admin)->post(route('admin.member.tambah-poin', $pelanggan->pelanggan_id), [
+            'jumlah_poin' => 10,
+        ])->assertRedirect(route('admin.member.detail', $pelanggan->pelanggan_id));
+        $this->assertSame('Emas', $pelanggan->fresh()->loyalty_tier);
+
+        // 19 -> 20 visits upgrades to 'VIP Platinum' (not 'VIP Club')
+        $pelanggan->update(['total_kunjungan' => 19]);
+        $this->actingAs($this->admin)->post(route('admin.member.tambah-poin', $pelanggan->pelanggan_id), [
+            'jumlah_poin' => 10,
+        ])->assertRedirect(route('admin.member.detail', $pelanggan->pelanggan_id));
+        $this->assertSame('VIP Platinum', $pelanggan->fresh()->loyalty_tier);
+
+        // Now with 130 points, redeeming 100 points succeeds
+        $redeemOk = $this->actingAs($this->admin)->post(route('admin.member.tukar-poin', $pelanggan->pelanggan_id), [
+            'jumlah_poin' => 100,
+            'nama_reward' => 'Gratis Jilid Lakban / Map',
+        ]);
+        $redeemOk->assertRedirect(route('admin.member.detail', $pelanggan->pelanggan_id));
+        $redeemOk->assertSessionHas('success');
+        $this->assertSame(30, $pelanggan->fresh()->saldo_poin);
+    }
 }

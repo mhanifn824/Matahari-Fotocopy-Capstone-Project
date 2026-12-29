@@ -125,7 +125,7 @@
                 <!-- Loyalty Points Badge -->
                 <button type="button" onclick="openLoyaltyModal()" class="flex items-center justify-center gap-1.5 px-3 py-2 min-h-[44px] bg-amber-50 hover:bg-amber-100/80 border border-amber-200 text-amber-800 rounded-full text-xs font-bold font-mono transition shadow-2xs whitespace-nowrap shrink-0">
                     <span>⭐</span>
-                    <span>{{ number_format($saldoPoin) }} Poin</span>
+                    <span id="navbarLoyaltyPoints">{{ number_format($saldoPoin) }} Poin</span>
                 </button>
 
                 <!-- User Profile Pill -->
@@ -354,6 +354,9 @@
             </div>
 
             <!-- 4 Promo Cards Grid -->
+            @php
+                $paperOnePromoStok = $stokItems->first(fn ($s) => strtoupper((string) $s->kode_bahan) === 'K-A4-70');
+            @endphp
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 
                 <!-- Promo 1 -->
@@ -371,7 +374,7 @@
                     <div class="pt-4 mt-2 border-t border-slate-100">
                         <div class="text-[10px] text-slate-400 line-through">Rp 245.000</div>
                         <div class="text-base font-black text-blue-600 font-mono">Rp 185.000 <span class="text-[11px] font-normal text-slate-500">/paket</span></div>
-                        <button type="button" onclick="orderPromoDirect('Paket Branding UMKM', 185000)" class="mt-3 w-full py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 shadow-2xs">
+                        <button type="button" onclick="orderPromoDirect('Paket Branding UMKM', 185000, 'Paket Branding UMKM')" class="mt-3 w-full py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 shadow-2xs">
                             <span>🛒 Ambil Promo</span>
                         </button>
                     </div>
@@ -382,7 +385,13 @@
                     <div class="space-y-2">
                         <div class="flex items-center gap-1.5">
                             <span class="px-2 py-0.5 rounded text-[10px] font-extrabold bg-blue-50 text-blue-700">FLASH DEAL</span>
-                            <span class="px-2 py-0.5 rounded text-[10px] font-extrabold bg-amber-50 text-amber-700 font-mono">SISA 14 DUS</span>
+                            @if($paperOnePromoStok)
+                                <span class="px-2 py-0.5 rounded text-[10px] font-extrabold {{ $paperOnePromoStok->jumlah_stok > 0 ? 'bg-amber-50 text-amber-700' : 'bg-rose-50 text-rose-700' }} font-mono">
+                                    {{ $paperOnePromoStok->jumlah_stok > 0 ? 'STOK '.$paperOnePromoStok->jumlah_stok.' '.strtoupper($paperOnePromoStok->satuan) : 'STOK HABIS' }}
+                                </span>
+                            @else
+                                <span class="px-2 py-0.5 rounded text-[10px] font-extrabold bg-amber-50 text-amber-700 font-mono">ATK RETAIL</span>
+                            @endif
                         </div>
                         <h4 class="font-extrabold text-slate-900 text-sm">PaperOne A4 75gsm Box</h4>
                         <p class="text-[11px] text-slate-500 leading-relaxed">
@@ -391,10 +400,16 @@
                     </div>
                     <div class="pt-4 mt-2 border-t border-slate-100">
                         <div class="text-[10px] text-slate-400 line-through">Rp 48.000</div>
-                        <div class="text-base font-black text-blue-600 font-mono">Rp 42.500 <span class="text-[11px] font-normal text-slate-500">/rim</span></div>
-                        <button type="button" onclick="orderPromoDirect('PaperOne A4 75gsm Box', 42500)" class="mt-3 w-full py-2 bg-blue-50 hover:bg-blue-100 text-blue-700 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 border border-blue-200">
-                            <span>⚡ Beli Sekarang</span>
-                        </button>
+                        <div class="text-base font-black text-blue-600 font-mono">Rp {{ number_format($paperOnePromoStok?->estimasi_harga ?? 42500, 0, ',', '.') }} <span class="text-[11px] font-normal text-slate-500">/rim</span></div>
+                        @if($paperOnePromoStok && $paperOnePromoStok->jumlah_stok > 0)
+                            <button type="button" onclick="buyAtkNow({{ $paperOnePromoStok->stok_id }}, '{{ addslashes($paperOnePromoStok->nama_bahan) }}', {{ (int) $paperOnePromoStok->estimasi_harga }}, '{{ addslashes($paperOnePromoStok->satuan) }}', {{ (int) $paperOnePromoStok->jumlah_stok }}, '{{ $paperOnePromoStok->gambar_url }}')" class="mt-3 w-full py-2 bg-blue-50 hover:bg-blue-100 text-blue-700 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 border border-blue-200">
+                                <span>⚡ Beli Sekarang</span>
+                            </button>
+                        @else
+                            <button type="button" disabled class="mt-3 w-full py-2 bg-slate-100 text-slate-400 rounded-xl text-xs font-bold cursor-not-allowed flex items-center justify-center gap-1.5 border border-slate-200">
+                                <span>Stok Sementara Habis</span>
+                            </button>
+                        @endif
                     </div>
                 </div>
 
@@ -413,7 +428,7 @@
                     <div class="pt-4 mt-2 border-t border-slate-100">
                         <div class="text-[10px] text-slate-400 line-through">Rp 310.000</div>
                         <div class="text-base font-black text-blue-600 font-mono">Rp 256.000 <span class="text-[11px] font-normal text-slate-500">/rim</span></div>
-                        <button type="button" onclick="orderPromoDirect('Brosur Kilat Art Paper', 256000)" class="mt-3 w-full py-2 bg-blue-50 hover:bg-blue-100 text-blue-700 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 border border-blue-200">
+                        <button type="button" onclick="orderPromoDirect('Brosur Kilat Art Paper', 256000, 'Cetak Art Paper A3 150gr (Warna)')" class="mt-3 w-full py-2 bg-blue-50 hover:bg-blue-100 text-blue-700 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 border border-blue-200">
                             <span>📄 Pesan Kilat</span>
                         </button>
                     </div>
@@ -860,7 +875,7 @@
                 </div>
             @else
                 <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
-                    @foreach($customerOrders->take(6) as $order)
+                    @foreach($customerOrders as $orderIndex => $order)
                         @php
                             $alurRaw = strtolower((string) ($order->antreanMesin?->status_alur ?? $order->antreanMesin?->status_antrean ?? $order->status_pesanan ?? 'diterima'));
                             $statusPesananRaw = strtolower((string) $order->status_pesanan);
@@ -927,7 +942,7 @@
                             $isPaidAtkStep2 = $isRetailAtk && $currentStep === 2 && ! $isUnpaidCash;
                         @endphp
 
-                        <div class="bg-white rounded-3xl p-5 border border-slate-200/90 shadow-xs hover:shadow-md transition duration-200 space-y-4 flex flex-col justify-between">
+                        <div class="{{ $orderIndex >= 6 ? 'extra-order-card hidden ' : '' }}bg-white rounded-3xl p-5 border border-slate-200/90 shadow-xs hover:shadow-md transition duration-200 space-y-4 flex flex-col justify-between">
                             
                             <!-- Card Header: Nota & Status Badge -->
                             <div class="flex items-center justify-between gap-2 pb-3 border-b border-slate-100 flex-wrap">
@@ -1092,6 +1107,20 @@
                         </div>
                     @endforeach
                 </div>
+
+                @if($customerOrders->count() > 6)
+                    <div class="pt-2 text-center">
+                        <button
+                            type="button"
+                            id="toggleAllOrdersBtn"
+                            data-total-orders="{{ $customerOrders->count() }}"
+                            onclick="toggleCustomerExtraOrders()"
+                            class="inline-flex items-center justify-center gap-2 px-5 py-2.5 min-h-[44px] rounded-xl bg-white hover:bg-blue-50 border border-slate-200 hover:border-blue-300 text-slate-700 hover:text-blue-700 text-xs font-extrabold shadow-2xs transition active:scale-95"
+                        >
+                            <span id="toggleAllOrdersLabel">Lihat Semua Pesanan ({{ $customerOrders->count() }})</span>
+                        </button>
+                    </div>
+                @endif
             @endif
         </div>
     </section>
@@ -1182,6 +1211,7 @@
                                         @endphp
                                         <option
                                             value="{{ $prod->produk_id }}"
+                                            data-name="{{ $prod->nama_item }}"
                                             data-price="{{ $prod->harga_dasar }}"
                                             data-stok-kode="{{ $prod->stok_kode ?? '' }}"
                                             data-stok-nama="{{ $prod->stok_nama ?? '' }}"
@@ -1418,29 +1448,181 @@
     </div>
 
     <!-- ======================================================== -->
-    <!-- MODAL 2: LOYALTY MEMBER INFO                             -->
+    <!-- MODAL 2: LOYALTY MEMBER INFO (KF-16)                     -->
     <!-- ======================================================== -->
-    <div id="modalLoyalty" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
-        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-slate-100 text-center space-y-4">
-            <div class="w-12 h-12 rounded-full bg-amber-100 text-amber-600 mx-auto flex items-center justify-center text-xl">
-                👑
-            </div>
-            <div>
-                <h3 class="font-black text-slate-900 text-base">Program Member &amp; Poin Loyalitas</h3>
-                <p class="text-xs text-slate-500 mt-1">Status: Member Pelanggan Aktif</p>
-            </div>
-
-            <div class="p-4 rounded-2xl bg-amber-50 border border-amber-200">
-                <span class="text-[11px] font-bold text-amber-700 uppercase">Saldo Poin Reward Anda</span>
-                <div class="text-3xl font-black text-amber-900 font-mono mt-0.5">
-                    {{ number_format($saldoPoin) }}
+    @php
+        $loyaltyKodeMember = $pelanggan?->display_kode_member ?? '-';
+        $loyaltyTier = $pelanggan?->loyalty_tier ?? 'Pemula';
+        $loyaltyProgress = $pelanggan?->progress_info ?? [
+            'current' => 0,
+            'target' => 3,
+            'percent' => 0,
+            'label' => '0x Kunjungan',
+            'sub' => 'Kurang 3x kunjungan lagi untuk hadiah pertama',
+            'target_badge' => '0/3',
+            'is_claimable' => false,
+            'reward_name' => 'Jilid Lakban / Map',
+        ];
+        $redeemPresets = \App\Models\ProgramLoyalitas::REDEEM_PRESETS;
+    @endphp
+    <div id="modalLoyalty" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+        <div id="modalLoyaltyContent" class="bg-white rounded-3xl max-w-lg w-full p-5 sm:p-6 shadow-2xl border border-slate-100 flex flex-col max-h-[92vh] my-auto">
+            <!-- Modal Header -->
+            <div class="flex items-center justify-between gap-3 pb-3.5 border-b border-slate-100 shrink-0">
+                <div class="flex items-center gap-3 min-w-0">
+                    <div class="w-11 h-11 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center text-xl shrink-0">
+                        👑
+                    </div>
+                    <div class="min-w-0 text-left">
+                        <h3 class="font-black text-slate-900 text-base leading-tight">Program Member &amp; Poin Loyalitas</h3>
+                        <div class="flex items-center gap-1.5 flex-wrap mt-1">
+                            <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-mono text-[10px] font-extrabold border border-slate-200">
+                                ID: {{ $loyaltyKodeMember }}
+                            </span>
+                            <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-extrabold border border-amber-200">
+                                Tier {{ $loyaltyTier }}
+                            </span>
+                        </div>
+                    </div>
                 </div>
-                <p class="text-[10px] text-amber-700 mt-1">Dapat ditukarkan dengan diskon cetak &amp; hadiah eksklusif di kasir toko.</p>
+                <button type="button" onclick="closeLoyaltyModal()" class="min-w-[40px] min-h-[40px] w-10 h-10 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-700 flex items-center justify-center text-sm font-bold transition shrink-0">
+                    ✕
+                </button>
             </div>
 
-            <button type="button" onclick="closeLoyaltyModal()" class="w-full min-h-[44px] py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-slate-800 transition">
-                Tutup
-            </button>
+            <!-- Scrollable Body -->
+            <div class="py-4 overflow-y-auto flex-1 space-y-4 text-left">
+                <!-- Saldo Poin & Kunjungan -->
+                <div class="grid grid-cols-2 gap-3">
+                    <div class="p-4 rounded-2xl bg-amber-50 border border-amber-200">
+                        <span class="text-[10px] font-bold text-amber-700 uppercase tracking-wider font-mono">Saldo Poin Reward</span>
+                        <div class="text-2xl sm:text-3xl font-black text-amber-900 font-mono mt-1">
+                            {{ number_format($saldoPoin) }} <span class="text-xs font-bold text-amber-700">pts</span>
+                        </div>
+                        <p class="text-[10px] text-amber-700 mt-1">Tukarkan di loket kasir toko.</p>
+                    </div>
+                    <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200">
+                        <span class="text-[10px] font-bold text-slate-500 uppercase tracking-wider font-mono">Total Kunjungan</span>
+                        <div class="text-2xl sm:text-3xl font-black text-slate-900 font-mono mt-1">
+                            {{ (int) ($pelanggan?->total_kunjungan ?? 0) }}<span class="text-xs font-bold text-slate-500">x</span>
+                        </div>
+                        <p class="text-[10px] text-slate-500 mt-1">Tunjukkan ID {{ $loyaltyKodeMember }} di kasir.</p>
+                    </div>
+                </div>
+
+                <!-- Progres Kunjungan Hadiah -->
+                <div class="p-4 rounded-2xl bg-slate-50/90 border border-slate-200/90 space-y-2.5">
+                    <div class="flex items-center justify-between gap-2 text-xs">
+                        <span class="font-extrabold text-slate-800">Progres Kunjungan Hadiah ({{ $loyaltyProgress['label'] }})</span>
+                        <span class="px-2 py-0.5 rounded-full font-mono text-[10px] font-extrabold {{ !empty($loyaltyProgress['is_claimable']) ? 'bg-emerald-100 text-emerald-700 border border-emerald-200' : 'bg-amber-100 text-amber-800 border border-amber-200' }}">
+                            {{ $loyaltyProgress['target_badge'] }}
+                        </span>
+                    </div>
+                    <div class="w-full bg-slate-200 h-2.5 rounded-full overflow-hidden">
+                        <div class="h-full rounded-full {{ !empty($loyaltyProgress['is_claimable']) ? 'bg-emerald-500' : 'bg-amber-500' }} transition-all" style="width: {{ min(100, max(0, (int) ($loyaltyProgress['percent'] ?? 0))) }}%"></div>
+                    </div>
+                    <div class="flex items-center justify-between gap-2 text-[11px]">
+                        <span class="text-slate-600 font-medium">{{ $loyaltyProgress['sub'] }}</span>
+                        @if(!empty($loyaltyProgress['is_claimable']))
+                            <span class="px-2 py-0.5 rounded-md bg-emerald-600 text-white font-bold text-[10px] whitespace-nowrap shrink-0">
+                                🎉 Siap Klaim: {{ $loyaltyProgress['reward_name'] }}
+                            </span>
+                        @else
+                            <span class="text-slate-400 font-semibold whitespace-nowrap shrink-0">
+                                Hadiah: {{ $loyaltyProgress['reward_name'] }}
+                            </span>
+                        @endif
+                    </div>
+                </div>
+
+                <!-- Katalog Hadiah & Syarat Penukaran -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div class="p-3.5 rounded-2xl bg-white border border-slate-200 space-y-2">
+                        <h4 class="text-[11px] font-black text-slate-800 uppercase tracking-wide flex items-center gap-1.5">
+                            <span>🎯</span>
+                            <span>4 Tier Stamp Kunjungan</span>
+                        </h4>
+                        <ul class="space-y-1.5 text-[11px] text-slate-600">
+                            <li class="flex items-center justify-between gap-2">
+                                <span class="font-mono font-bold text-amber-700">3x</span>
+                                <span class="text-right">Gratis Jilid Lakban / Map</span>
+                            </li>
+                            <li class="flex items-center justify-between gap-2">
+                                <span class="font-mono font-bold text-amber-700">5x</span>
+                                <span class="text-right">Gratis 5 Hlm Warna</span>
+                            </li>
+                            <li class="flex items-center justify-between gap-2">
+                                <span class="font-mono font-bold text-amber-700">10x</span>
+                                <span class="text-right">Voucher Cetak Rp 25.000</span>
+                            </li>
+                            <li class="flex items-center justify-between gap-2">
+                                <span class="font-mono font-bold text-amber-700">20x</span>
+                                <span class="text-right">Flashdisk Sandisk 32GB</span>
+                            </li>
+                        </ul>
+                    </div>
+
+                    <div class="p-3.5 rounded-2xl bg-white border border-slate-200 space-y-2">
+                        <h4 class="text-[11px] font-black text-slate-800 uppercase tracking-wide flex items-center gap-1.5">
+                            <span>🎁</span>
+                            <span>Tukar Poin di Kasir Toko</span>
+                        </h4>
+                        <ul class="space-y-1.5 text-[11px] text-slate-600">
+                            @foreach($redeemPresets as $poinReq => $rewardLabel)
+                                <li class="flex items-center justify-between gap-2">
+                                    <span class="font-mono font-bold {{ $saldoPoin >= $poinReq ? 'text-emerald-700' : 'text-blue-700' }}">{{ $poinReq }} pts</span>
+                                    <span class="text-right">{{ $rewardLabel }}</span>
+                                </li>
+                            @endforeach
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Riwayat Mutasi Poin Terbaru -->
+                <div class="rounded-2xl border border-slate-200 overflow-hidden">
+                    <div class="px-3.5 py-2.5 bg-slate-50 border-b border-slate-200/80 flex items-center justify-between">
+                        <h4 class="text-[11px] font-black text-slate-800 uppercase tracking-wide">Riwayat Mutasi Poin Terbaru</h4>
+                        <span class="text-[10px] font-mono font-bold text-slate-500">{{ $loyaltyHistory->count() }} Terbaru</span>
+                    </div>
+                    <div class="divide-y divide-slate-100 bg-white">
+                        @forelse($loyaltyHistory as $mutasi)
+                            <div class="px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs">
+                                <div class="min-w-0">
+                                    <p class="font-bold text-slate-700 text-[11px]">
+                                        {{ $mutasi->jumlah_poin_masuk > 0 ? 'Perolehan Poin Reward' : 'Penukaran Poin Hadiah' }}
+                                    </p>
+                                    <p class="text-[10px] font-mono text-slate-400">
+                                        {{ ($mutasi->tanggal_transaksi ?? $mutasi->created_at)?->timezone('Asia/Jakarta')->translatedFormat('d M Y • H:i') ?? '-' }} WIB
+                                    </p>
+                                </div>
+                                <div class="shrink-0 font-mono">
+                                    @if($mutasi->jumlah_poin_masuk > 0)
+                                        <span class="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 font-extrabold text-[11px]">
+                                            +{{ $mutasi->jumlah_poin_masuk }} pts
+                                        </span>
+                                    @endif
+                                    @if($mutasi->jumlah_poin_keluar > 0)
+                                        <span class="px-2 py-0.5 rounded-md bg-rose-50 text-rose-700 border border-rose-200 font-extrabold text-[11px]">
+                                            -{{ $mutasi->jumlah_poin_keluar }} pts
+                                        </span>
+                                    @endif
+                                </div>
+                            </div>
+                        @empty
+                            <div class="px-4 py-5 text-center text-[11px] text-slate-400">
+                                Belum ada riwayat mutasi poin. Lakukan transaksi cetak atau belanja ATK untuk mulai mengumpulkan poin!
+                            </div>
+                        @endforelse
+                    </div>
+                </div>
+            </div>
+
+            <!-- Footer -->
+            <div class="pt-3 border-t border-slate-100 shrink-0">
+                <button type="button" onclick="closeLoyaltyModal()" class="w-full min-h-[44px] py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-slate-800 transition">
+                    Tutup
+                </button>
+            </div>
         </div>
     </div>
 
@@ -2051,29 +2233,54 @@
             validateCustQtyAgainstStock();
         }
 
+        function selectCustProductByName(targetName) {
+            const select = document.getElementById('cust-prod-select');
+            if (!select || !targetName) return false;
+
+            const normalized = targetName.trim().toLowerCase();
+
+            for (let i = 0; i < select.options.length; i++) {
+                const dataName = (select.options[i].getAttribute('data-name') || '').trim().toLowerCase();
+                if (dataName === normalized) {
+                    select.selectedIndex = i;
+                    return true;
+                }
+            }
+
+            for (let i = 0; i < select.options.length; i++) {
+                const dataName = (select.options[i].getAttribute('data-name') || '').trim().toLowerCase();
+                const optText = (select.options[i].textContent || '').trim().toLowerCase();
+                if ((dataName && dataName.includes(normalized)) || optText.includes(normalized)) {
+                    select.selectedIndex = i;
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
         function openOrderForProduct(namaItem, hargaDasar) {
             resetCustOrderModalState();
             document.getElementById('orderModalTitle').textContent = 'Pesan Layanan: ' + namaItem;
             document.getElementById('orderModalJudul').value = 'Pesanan ' + namaItem;
-            document.getElementById('orderModalSpesifikasi').value = namaItem + ' • Kualitas High-Res Cetak Presisi';
-            const select = document.getElementById('cust-prod-select');
-            if (select) {
-                for (let i = 0; i < select.options.length; i++) {
-                    if (select.options[i].text.toLowerCase().includes(namaItem.toLowerCase())) {
-                        select.selectedIndex = i;
-                        break;
-                    }
-                }
-            }
+            selectCustProductByName(namaItem);
+            syncCustPrintSpecification(true);
             openCustomerOrderModal();
+            calculateCustPrice();
         }
 
-        function orderPromoDirect(namaPromo, hargaPromo) {
+        function orderPromoDirect(namaPromo, hargaPromo, targetProductName = null) {
             resetCustOrderModalState();
             document.getElementById('orderModalTitle').textContent = 'Ambil Promo: ' + namaPromo;
             document.getElementById('orderModalJudul').value = namaPromo + ' (Flash Sale)';
-            document.getElementById('orderModalSpesifikasi').value = 'Paket Promo Hemat Spesial Bulan Ini';
+            selectCustProductByName(targetProductName || namaPromo);
+            syncCustPrintSpecification(true);
+            const specInput = document.getElementById('orderModalSpesifikasi');
+            if (specInput && specInput.value && !specInput.value.toLowerCase().includes('promo')) {
+                specInput.value = specInput.value + ' • Promo Spesial';
+            }
             openCustomerOrderModal();
+            calculateCustPrice();
         }
 
         // ========================================================
@@ -2934,6 +3141,31 @@
         // ========================================================
         // LIVE TRACKING REFRESH & AUTO-POLLING
         // ========================================================
+        let isShowingAllCustomerOrders = false;
+
+        function applyCustomerExtraOrdersState() {
+            const extraCards = document.querySelectorAll('#pesanan-saya-container .extra-order-card');
+            const btn = document.getElementById('toggleAllOrdersBtn');
+            const label = document.getElementById('toggleAllOrdersLabel');
+            if (!extraCards.length || !btn) return;
+
+            extraCards.forEach(card => {
+                card.classList.toggle('hidden', !isShowingAllCustomerOrders);
+            });
+
+            const totalOrders = btn.getAttribute('data-total-orders') || String(6 + extraCards.length);
+            if (label) {
+                label.textContent = isShowingAllCustomerOrders
+                    ? 'Tampilkan Lebih Sedikit'
+                    : `Lihat Semua Pesanan (${totalOrders})`;
+            }
+        }
+
+        function toggleCustomerExtraOrders() {
+            isShowingAllCustomerOrders = !isShowingAllCustomerOrders;
+            applyCustomerExtraOrdersState();
+        }
+
         function refreshCustomerOrders(btn) {
             const icon = document.getElementById('refreshIcon');
             if (icon) icon.classList.add('animate-spin');
@@ -2949,6 +3181,19 @@
                 const currentContent = document.getElementById('pesanan-saya-container');
                 if (newContent && currentContent) {
                     currentContent.innerHTML = newContent.innerHTML;
+                    applyCustomerExtraOrdersState();
+                }
+
+                const newNavbarPoints = doc.getElementById('navbarLoyaltyPoints');
+                const currentNavbarPoints = document.getElementById('navbarLoyaltyPoints');
+                if (newNavbarPoints && currentNavbarPoints) {
+                    currentNavbarPoints.innerHTML = newNavbarPoints.innerHTML;
+                }
+
+                const newLoyaltyModalContent = doc.getElementById('modalLoyaltyContent');
+                const currentLoyaltyModalContent = document.getElementById('modalLoyaltyContent');
+                if (newLoyaltyModalContent && currentLoyaltyModalContent) {
+                    currentLoyaltyModalContent.innerHTML = newLoyaltyModalContent.innerHTML;
                 }
             })
             .catch(err => {
@@ -2964,6 +3209,7 @@
         document.addEventListener('keydown', function(e) {
             if (e.key === 'Escape') {
                 closeCartConfirmModal();
+                closeLoyaltyModal();
             }
         });
 

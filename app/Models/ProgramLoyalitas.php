@@ -14,6 +14,23 @@ class ProgramLoyalitas extends Model
 
     public $incrementing = true;
 
+    /**
+     * Minimum points required for any manual reward redemption at the cashier.
+     */
+    public const MINIMUM_REDEEM_POINTS = 100;
+
+    /**
+     * Official point redemption presets (points => reward name).
+     *
+     * @var array<int, string>
+     */
+    public const REDEEM_PRESETS = [
+        100 => 'Gratis Jilid Lakban / Map',
+        200 => 'Voucher Cetak Rp 10.000',
+        350 => 'Voucher Cetak Rp 25.000',
+        750 => 'Flashdisk Sandisk 32GB',
+    ];
+
     protected $fillable = [
         'pelanggan_id',
         'jumlah_poin_masuk',

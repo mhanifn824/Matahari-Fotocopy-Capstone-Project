@@ -344,24 +344,24 @@
                         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2">
                             <div>
                                 <div class="flex items-center gap-2">
-                                    <h3 class="font-extrabold text-slate-900 text-sm sm:text-base">
+                                    <h3 id="chart-title" class="font-extrabold text-slate-900 text-sm sm:text-base">
                                         Tren Pendapatan 7 Hari Terakhir
                                     </h3>
-                                    <span class="text-[11px] font-mono text-slate-500 bg-slate-100 px-2.5 py-0.5 rounded-full border border-slate-200/60 font-semibold">
+                                    <span id="chart-period-badge" class="text-[11px] font-mono text-slate-500 bg-slate-100 px-2.5 py-0.5 rounded-full border border-slate-200/60 font-semibold">
                                         {{ $stats['periode_7_hari'] }}
                                     </span>
                                 </div>
                                 <p class="text-xs text-slate-400 mt-0.5">
-                                    Rata-rata pendapatan harian: <span id="chart-avg-text" class="font-bold text-slate-700">Rp {{ number_format($stats['rata_rata_omzet_harian'], 0, ',', '.') }}</span> / hari
+                                    <span id="chart-avg-label">Rata-rata pendapatan harian:</span> <span id="chart-avg-text" class="font-bold text-slate-700">Rp {{ number_format($stats['rata_rata_omzet_harian'], 0, ',', '.') }}</span> <span id="chart-avg-unit">/ hari</span>
                                 </p>
                             </div>
 
                             <!-- Period Buttons (Harian / Mingguan) -->
                             <div class="flex items-center bg-slate-100 p-1 rounded-xl text-xs font-semibold self-start sm:self-auto border border-slate-200/60">
-                                <button type="button" class="px-3 py-1 rounded-lg bg-white shadow-2xs font-bold text-slate-800">
+                                <button type="button" id="btn-chart-daily" onclick="setRevenueChartMode('daily')" class="px-3 py-1 rounded-lg bg-white shadow-2xs font-bold text-slate-800 transition">
                                     Harian
                                 </button>
-                                <button type="button" onclick="showToast('Mode tampilan mingguan aktif')" class="px-3 py-1 rounded-lg text-slate-500 hover:text-slate-800">
+                                <button type="button" id="btn-chart-weekly" onclick="setRevenueChartMode('weekly')" class="px-3 py-1 rounded-lg text-slate-500 hover:text-slate-800 transition">
                                     Mingguan
                                 </button>
                             </div>
@@ -370,6 +370,7 @@
                         <!-- VISUAL LINE CHART (SVG) -->
                         <div class="relative w-full h-48 sm:h-56 mt-4 pt-2">
                             @php
+                                $hasDailyRevenue = array_sum(array_column($stats['tren_7_hari'], 'revenue')) > 0;
                                 $maxRev = max(100000, ...array_column($stats['tren_7_hari'], 'revenue'));
                                 $points = [];
                                 $svgWidth = 700;
@@ -379,7 +380,7 @@
                                 foreach ($stats['tren_7_hari'] as $idx => $t) {
                                     $x = 40 + ($idx * (($svgWidth - 80) / max(1, $count - 1)));
                                     // Invert Y for SVG coordinates
-                                    $normalized = $stats['pesanan_hari_ini'] > 0 ? ($t['revenue'] / $maxRev) : 0;
+                                    $normalized = $hasDailyRevenue ? ($t['revenue'] / $maxRev) : 0;
                                     $y = $svgHeight - 25 - ($normalized * ($svgHeight - 50));
                                     $points[] = ['x' => $x, 'y' => $y, 'data' => $t];
                                 }
@@ -391,8 +392,6 @@
                                     for ($i = 0; $i < count($points) - 1; $i++) {
                                         $xMid = ($points[$i]['x'] + $points[$i+1]['x']) / 2;
                                         $yMid = ($points[$i]['y'] + $points[$i+1]['y']) / 2;
-                                        $cpX1 = ($xMid + $points[$i]['x']) / 2;
-                                        $cpX2 = ($xMid + $points[$i+1]['x']) / 2;
                                         $pathD .= ' Q ' . $points[$i]['x'] . ' ' . $points[$i]['y'] . ', ' . $xMid . ' ' . $yMid;
                                     }
                                     $lastPoint = end($points);
@@ -401,7 +400,7 @@
                                 $areaD = $pathD . ' L ' . end($points)['x'] . ' ' . ($svgHeight - 10) . ' L ' . $points[0]['x'] . ' ' . ($svgHeight - 10) . ' Z';
                             @endphp
 
-                            <svg class="w-full h-full overflow-visible" viewBox="0 0 700 160" preserveAspectRatio="none">
+                            <svg id="revenue-chart-svg" class="w-full h-full overflow-visible" viewBox="0 0 700 160" preserveAspectRatio="none">
                                 <defs>
                                     <!-- Golden Gradient for the Area -->
                                     <linearGradient id="omzetGradient" x1="0%" y1="0%" x2="0%" y2="100%">
@@ -415,39 +414,41 @@
                                 <line x1="40" y1="80" x2="660" y2="80" stroke="#f1f5f9" stroke-width="1" stroke-dasharray="4,4"/>
                                 <line x1="40" y1="135" x2="660" y2="135" stroke="#e2e8f0" stroke-width="1"/>
 
-                                @if($stats['pesanan_hari_ini'] > 0)
-                                    <!-- Area Fill -->
-                                    <path d="{{ $areaD }}" fill="url(#omzetGradient)" />
+                                <g id="revenue-chart-series">
+                                    @if($hasDailyRevenue)
+                                        <!-- Area Fill -->
+                                        <path d="{{ $areaD }}" fill="url(#omzetGradient)" />
 
-                                    <!-- Main Golden Curve -->
-                                    <path d="{{ $pathD }}" fill="none" stroke="#d97706" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+                                        <!-- Main Golden Curve -->
+                                        <path d="{{ $pathD }}" fill="none" stroke="#d97706" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
 
-                                    <!-- Points on Curve -->
-                                    @foreach($points as $p)
-                                        <circle cx="{{ $p['x'] }}" cy="{{ $p['y'] }}" r="4.5" fill="#ffffff" stroke="#d97706" stroke-width="2.5" class="hover:r-6 transition-all cursor-pointer">
-                                            <title>{{ $p['data']['label'] }}: Rp {{ number_format($p['data']['revenue'], 0, ',', '.') }}</title>
-                                        </circle>
-                                    @endforeach
-                                @else
-                                    <!-- Empty State Baseline Curve -->
-                                    <path d="M 40 135 L 660 135" fill="none" stroke="#cbd5e1" stroke-width="2" stroke-linecap="round" stroke-dasharray="4,4"/>
-                                    @foreach($points as $p)
-                                        <circle cx="{{ $p['x'] }}" cy="135" r="3.5" fill="#ffffff" stroke="#94a3b8" stroke-width="2" />
-                                    @endforeach
-                                @endif
+                                        <!-- Points on Curve -->
+                                        @foreach($points as $p)
+                                            <circle cx="{{ $p['x'] }}" cy="{{ $p['y'] }}" r="4.5" fill="#ffffff" stroke="#d97706" stroke-width="2.5" class="hover:r-6 transition-all cursor-pointer">
+                                                <title>{{ $p['data']['label'] }}: Rp {{ number_format($p['data']['revenue'], 0, ',', '.') }}</title>
+                                            </circle>
+                                        @endforeach
+                                    @else
+                                        <!-- Empty State Baseline Curve -->
+                                        <path d="M 40 135 L 660 135" fill="none" stroke="#cbd5e1" stroke-width="2" stroke-linecap="round" stroke-dasharray="4,4"/>
+                                        @foreach($points as $p)
+                                            <circle cx="{{ $p['x'] }}" cy="135" r="3.5" fill="#ffffff" stroke="#94a3b8" stroke-width="2" />
+                                        @endforeach
+                                    @endif
+                                </g>
                             </svg>
 
                             <!-- Empty State Overlay message if 0 orders -->
-                            <div id="chart-empty-overlay" class="absolute inset-0 flex items-center justify-center pointer-events-none {{ $stats['pesanan_hari_ini'] > 0 ? 'hidden' : '' }}">
+                            <div id="chart-empty-overlay" class="absolute inset-0 flex items-center justify-center pointer-events-none {{ $hasDailyRevenue ? 'hidden' : '' }}">
                                 <div class="bg-white/90 backdrop-blur-xs px-4 py-2 rounded-xl border border-slate-200/80 shadow-2xs text-center">
-                                    <span class="text-xs font-semibold text-slate-500">Belum ada riwayat transaksi 7 hari terakhir</span>
+                                    <span id="chart-empty-title" class="text-xs font-semibold text-slate-500">Belum ada riwayat transaksi 7 hari terakhir</span>
                                     <p class="text-[10px] text-slate-400">Grafik pendapatan akan otomatis terbentuk seiring aktivitas transaksi kasir</p>
                                 </div>
                             </div>
                         </div>
 
-                        <!-- X-Axis Days Labels Row -->
-                        <div class="grid grid-cols-7 text-center pt-2 border-t border-slate-100 text-[11px] text-slate-500">
+                        <!-- X-Axis Labels Row -->
+                        <div id="chart-x-labels" class="grid grid-cols-7 text-center pt-2 border-t border-slate-100 text-[11px] text-slate-500">
                             @foreach($stats['tren_7_hari'] as $day)
                                 <div class="{{ $day['is_today'] ? 'font-black text-slate-900' : 'font-medium' }}">
                                     {{ $day['label'] }}
@@ -1280,8 +1281,26 @@
                 document.getElementById('konsumsi-kertas-val').textContent = `${stats.konsumsi.kertas_hvs_rim} Rim`;
                 document.getElementById('konsumsi-jilid-val').textContent = `${stats.konsumsi.jilid_buku} Buku`;
 
-                // Update Chart Summary
-                document.getElementById('chart-avg-text').textContent = `Rp ${new Intl.NumberFormat('id-ID').format(stats.rata_rata_omzet_harian)}`;
+                // Update Chart Summary & Data (preserving active Harian/Mingguan mode)
+                if (Array.isArray(stats.tren_7_hari)) {
+                    latestChartStats.tren_7_hari = stats.tren_7_hari;
+                }
+                if (Array.isArray(stats.tren_4_minggu)) {
+                    latestChartStats.tren_4_minggu = stats.tren_4_minggu;
+                }
+                if (typeof stats.rata_rata_omzet_harian !== 'undefined') {
+                    latestChartStats.rata_rata_omzet_harian = stats.rata_rata_omzet_harian;
+                }
+                if (typeof stats.rata_rata_pendapatan_mingguan !== 'undefined') {
+                    latestChartStats.rata_rata_pendapatan_mingguan = stats.rata_rata_pendapatan_mingguan;
+                }
+                if (stats.periode_7_hari) {
+                    latestChartStats.periode_7_hari = stats.periode_7_hari;
+                }
+                if (stats.periode_4_minggu) {
+                    latestChartStats.periode_4_minggu = stats.periode_4_minggu;
+                }
+                renderRevenueChart();
                 document.getElementById('chart-target-status').textContent = `Tercapai ${stats.persentase_pendapatan}% Target`;
 
                 // Update Table Rows if needed
@@ -1290,6 +1309,117 @@
             } catch (err) {
                 console.error("Live polling error:", err);
             }
+        }
+
+        // Revenue Trend Chart State & Harian/Mingguan Toggle
+        let activeChartMode = 'daily';
+        const latestChartStats = {
+            tren_7_hari: @json($stats['tren_7_hari']),
+            tren_4_minggu: @json($stats['tren_4_minggu']),
+            rata_rata_omzet_harian: {{ (float) $stats['rata_rata_omzet_harian'] }},
+            rata_rata_pendapatan_mingguan: {{ (float) $stats['rata_rata_pendapatan_mingguan'] }},
+            periode_7_hari: @json($stats['periode_7_hari']),
+            periode_4_minggu: @json($stats['periode_4_minggu']),
+        };
+
+        function setRevenueChartMode(mode) {
+            activeChartMode = mode === 'weekly' ? 'weekly' : 'daily';
+
+            const dailyBtn = document.getElementById('btn-chart-daily');
+            const weeklyBtn = document.getElementById('btn-chart-weekly');
+            const activeClass = 'px-3 py-1 rounded-lg bg-white shadow-2xs font-bold text-slate-800 transition';
+            const inactiveClass = 'px-3 py-1 rounded-lg text-slate-500 hover:text-slate-800 transition';
+
+            if (dailyBtn) dailyBtn.className = activeChartMode === 'daily' ? activeClass : inactiveClass;
+            if (weeklyBtn) weeklyBtn.className = activeChartMode === 'weekly' ? activeClass : inactiveClass;
+
+            renderRevenueChart();
+        }
+
+        function renderRevenueChart() {
+            const isWeekly = activeChartMode === 'weekly';
+            const series = isWeekly ? (latestChartStats.tren_4_minggu || []) : (latestChartStats.tren_7_hari || []);
+            const avgValue = isWeekly
+                ? Number(latestChartStats.rata_rata_pendapatan_mingguan || 0)
+                : Number(latestChartStats.rata_rata_omzet_harian || 0);
+            const periodLabel = isWeekly
+                ? (latestChartStats.periode_4_minggu || '4 Minggu Terakhir')
+                : (latestChartStats.periode_7_hari || '7 Hari Terakhir');
+
+            const titleEl = document.getElementById('chart-title');
+            const periodEl = document.getElementById('chart-period-badge');
+            const avgLabelEl = document.getElementById('chart-avg-label');
+            const avgTextEl = document.getElementById('chart-avg-text');
+            const avgUnitEl = document.getElementById('chart-avg-unit');
+            const emptyTitleEl = document.getElementById('chart-empty-title');
+            const emptyOverlay = document.getElementById('chart-empty-overlay');
+            const seriesGroup = document.getElementById('revenue-chart-series');
+            const xLabelsEl = document.getElementById('chart-x-labels');
+
+            if (titleEl) titleEl.textContent = isWeekly ? 'Tren Pendapatan 4 Minggu Terakhir' : 'Tren Pendapatan 7 Hari Terakhir';
+            if (periodEl) periodEl.textContent = periodLabel;
+            if (avgLabelEl) avgLabelEl.textContent = isWeekly ? 'Rata-rata pendapatan mingguan:' : 'Rata-rata pendapatan harian:';
+            if (avgTextEl) avgTextEl.textContent = `Rp ${new Intl.NumberFormat('id-ID').format(avgValue)}`;
+            if (avgUnitEl) avgUnitEl.textContent = isWeekly ? '/ minggu' : '/ hari';
+            if (emptyTitleEl) emptyTitleEl.textContent = isWeekly ? 'Belum ada riwayat transaksi 4 minggu terakhir' : 'Belum ada riwayat transaksi 7 hari terakhir';
+
+            if (!seriesGroup || !xLabelsEl || series.length === 0) return;
+
+            const revenues = series.map(item => Number(item.revenue || 0));
+            const hasRevenue = revenues.some(val => val > 0);
+            const maxRev = Math.max(100000, ...revenues);
+            const svgWidth = 700;
+            const svgHeight = 160;
+            const stepX = (svgWidth - 80) / Math.max(1, series.length - 1);
+
+            const pts = series.map((item, idx) => {
+                const x = 40 + (idx * stepX);
+                const rev = Number(item.revenue || 0);
+                const normalized = hasRevenue ? (rev / maxRev) : 0;
+                const y = svgHeight - 25 - (normalized * (svgHeight - 50));
+                return { x, y, item, rev };
+            });
+
+            if (emptyOverlay) {
+                emptyOverlay.classList.toggle('hidden', hasRevenue);
+            }
+
+            if (hasRevenue) {
+                let pathD = `M ${pts[0].x} ${pts[0].y}`;
+                for (let i = 0; i < pts.length - 1; i++) {
+                    const xMid = (pts[i].x + pts[i + 1].x) / 2;
+                    const yMid = (pts[i].y + pts[i + 1].y) / 2;
+                    pathD += ` Q ${pts[i].x} ${pts[i].y}, ${xMid} ${yMid}`;
+                }
+                const lastPt = pts[pts.length - 1];
+                pathD += ` L ${lastPt.x} ${lastPt.y}`;
+                const areaD = `${pathD} L ${lastPt.x} ${svgHeight - 10} L ${pts[0].x} ${svgHeight - 10} Z`;
+
+                const circlesHtml = pts.map(p => {
+                    const formattedRev = new Intl.NumberFormat('id-ID').format(p.rev);
+                    const safeLabel = String(p.item.label || '').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+                    return `<circle cx="${p.x}" cy="${p.y}" r="4.5" fill="#ffffff" stroke="#d97706" stroke-width="2.5" class="hover:r-6 transition-all cursor-pointer"><title>${safeLabel}: Rp ${formattedRev}</title></circle>`;
+                }).join('');
+
+                seriesGroup.innerHTML = `
+                    <path d="${areaD}" fill="url(#omzetGradient)" />
+                    <path d="${pathD}" fill="none" stroke="#d97706" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+                    ${circlesHtml}
+                `;
+            } else {
+                const emptyCircles = pts.map(p => `<circle cx="${p.x}" cy="135" r="3.5" fill="#ffffff" stroke="#94a3b8" stroke-width="2" />`).join('');
+                seriesGroup.innerHTML = `
+                    <path d="M 40 135 L 660 135" fill="none" stroke="#cbd5e1" stroke-width="2" stroke-linecap="round" stroke-dasharray="4,4"/>
+                    ${emptyCircles}
+                `;
+            }
+
+            xLabelsEl.className = `${isWeekly ? 'grid grid-cols-4' : 'grid grid-cols-7'} text-center pt-2 border-t border-slate-100 text-[11px] text-slate-500`;
+            xLabelsEl.innerHTML = series.map(item => {
+                const isHighlight = Boolean(item.is_today || item.is_current);
+                const safeLabel = String(item.label || '').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+                return `<div class="${isHighlight ? 'font-black text-slate-900' : 'font-medium'}">${safeLabel}</div>`;
+            }).join('');
         }
 
         // Render queue rows dynamically
